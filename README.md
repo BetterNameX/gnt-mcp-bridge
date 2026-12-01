@@ -4,6 +4,11 @@ A Claude Desktop extension that lets Claude set up and manage a property in Zend
 accessories, moods and shortcuts. Claude connects to the MCP server in the Zendo app, on a phone or
 tablet on the same network as your computer.
 
+## Download
+
+The latest version is always at
+[releases/latest/download/zendo.mcpb](https://github.com/BetterNameX/gnt-claude-desktop-extension/releases/latest/download/zendo.mcpb).
+
 ## Setting up
 
 1. In Zendo, open **Settings > MCP Server** and turn it on. Keep Zendo open while you use Claude.
@@ -41,6 +46,13 @@ npm install
 npm test
 npm run pack    # validates manifest.json, then writes dist/zendo.mcpb
 ```
+
+## Releasing
+
+Pushing a `vX.Y.Z` tag builds `zendo.mcpb` and attaches it to the release of that name
+(`.github/workflows/release.yml`). The tag must match the version in `package.json` and
+`manifest.json`: `node scripts/bump-version.js <major|minor|patch>` bumps all three together. In Claude
+Code, `/release` does the whole release.
 
 ## License
 
