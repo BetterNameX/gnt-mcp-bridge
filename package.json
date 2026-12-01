@@ -1,0 +1,19 @@
+{
+  "name": "gnt-claude-desktop-extension",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Connects Claude Desktop to the MCP server in the Zendo app, on your local network.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "validate": "npx --yes @anthropic-ai/mcpb@2.1.2 validate manifest.json",
+    "pack": "npm run validate && npx --yes @anthropic-ai/mcpb@2.1.2 pack . dist/zendo.mcpb"
+  },
+  "dependencies": {
+    "mcp-remote": "0.17.2"
+  }
+}
