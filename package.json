@@ -1,6 +1,6 @@
 {
   "name": "gnt-claude-desktop-extension",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Connects Claude Desktop to the MCP server in the Zendo app, on your local network.",
   "license": "MIT",

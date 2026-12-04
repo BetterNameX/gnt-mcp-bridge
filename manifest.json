@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "zendo",
   "display_name": "Zendo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Set up and manage a property in Zendo with Claude, through the MCP server in the Zendo app on your local network.",
   "long_description": "Lets Claude set up and manage a property in Zendo: its floors, rooms, accessories, moods and shortcuts. Claude connects to the MCP server in the Zendo app, on a phone or tablet on the same network as this computer.\n\n**Before you install**\n\n1. In Zendo, open Settings > MCP Server and turn it on.\n2. Copy the address it shows, such as `http://192.168.1.20:9364/mcp`, and enter it when you install the extension.\n\nThe first time Claude connects, your browser opens and Zendo asks you to approve Claude on your phone or tablet: check that both show the same code. On macOS, allow Claude to access devices on your local network if you're asked.",
   "author": {
