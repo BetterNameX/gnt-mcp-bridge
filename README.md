@@ -1,6 +1,6 @@
 # Zendo MCP Bridge
 
-Connects AI apps on your computer, such as Claude, ChatGPT Codex, Gemini or Copilot, to the MCP server
+Connects AI apps on your computer, such as Claude, ChatGPT Codex or Gemini, to the MCP server
 in the Zendo app, so they can set up and manage a property in Zendo: its floors, rooms, accessories,
 moods and shortcuts. Zendo runs on a phone or tablet on the same network as your computer.
 
