@@ -86,10 +86,9 @@ for 10 minutes.
 
 The AI app runs the bridge, `server/index.js`, and talks to it over stdio. The bridge opens port 39364
 on this computer, forwarded to the address you entered, and connects to Zendo's MCP server through it
-with the [MCP SDK](https://github.com/modelcontextprotocol/typescript-sdk). MCP clients may refuse to
-sign in over plain HTTP anywhere but the computer itself, and Zendo, on a local network, can't offer
-HTTPS: through the port, the sign-in stays on this computer. The AI app gets Zendo's own tools and
-instructions, and only those: Zendo decides which tools there are.
+with the [MCP SDK](https://github.com/modelcontextprotocol/typescript-sdk), signing in through it too.
+The AI app gets Zendo's own tools and instructions, and only those: Zendo decides which tools there
+are.
 
 Claude Desktop gives chats the tools an extension lists as it starts, and doesn't take up a list that
 changes later. So the bridge starts only once Zendo is connected, keeping the AI app waiting while you

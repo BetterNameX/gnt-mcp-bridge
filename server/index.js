@@ -24,10 +24,7 @@ import { createZendoConnection } from './zendo-connection.js';
  * can't be reached as the session starts, it stops (`session-start.js`).
  */
 
-/**
- * The port on this computer that leads to the Zendo device. The app signs in through it, as MCP
- * clients may refuse a sign-in over plain HTTP anywhere but this computer's own address.
- */
+/** The port on this computer that leads to the Zendo device: the bridge connects and signs in through it. */
 const LOCAL_PORT = 39364;
 
 /** The port the browser comes back to when Zendo has approved the app: the redirect it registers with. */

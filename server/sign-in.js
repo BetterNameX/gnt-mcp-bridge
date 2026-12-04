@@ -34,7 +34,7 @@ const HTML_ESCAPES = {
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 };
 
-/** Escapes text for a page: the app's name is what the app gives. */
+/** Escapes the app's name for a page. */
 const escapeHtml = (text) => text.replace(/[&<>"']/g, (character) => HTML_ESCAPES[character]);
 
 const writePage = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8">`

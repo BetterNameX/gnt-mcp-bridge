@@ -23,6 +23,8 @@ with the address as its argument. The MCP server and its sign-in live in the Zen
   `dist/zendo.mcpb`.
 - Releases: `/release` (`.claude/skills/release/SKILL.md`), only when the person asks. A pushed
   `vX.Y.Z` tag builds the release on GitHub and publishes to npm (`.github/workflows/release.yml`).
-- This repo is public. Comments, docs and commit messages say what the code does, and stay short.
+- This repo is public. Comments, docs and commit messages say what the code does, and stay short,
+  never why a check is there or what it protects against. That reasoning, and why the bridge works as
+  it does, is in elderflower-app's `docs/mcp-server.md`: write it there.
 - Copy works at homes and at commercial properties alike: say "property", never "home" or "house".
 - Keep `@modelcontextprotocol/sdk` on a current version.
