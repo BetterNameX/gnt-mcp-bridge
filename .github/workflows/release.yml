@@ -46,7 +46,13 @@ jobs:
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/zendo.mcpb --title "$GITHUB_REF_NAME" --notes-from-tag --verify-tag
+        # Already there when the workflow runs again, after a later step failed.
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME is already there."
+          else
+            gh release create "$GITHUB_REF_NAME" dist/zendo.mcpb --title "$GITHUB_REF_NAME" --notes-from-tag --verify-tag
+          fi
 
       - name: Publish to npm
         run: |
