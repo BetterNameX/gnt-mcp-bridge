@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "scripts": {
     "test": "node --test",
@@ -14,6 +14,7 @@
     "pack": "npm run validate && npx --yes @anthropic-ai/mcpb@2.1.2 pack . dist/zendo.mcpb && node scripts/check-package.js"
   },
   "dependencies": {
-    "mcp-remote": "0.17.2"
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "open": "11.0.4"
   }
 }
