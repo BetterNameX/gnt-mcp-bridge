@@ -11,29 +11,16 @@ import { ConnectionState } from './zendo-connection.js';
 /** How long Claude Desktop is kept waiting while Zendo connects: it gives up on an extension at a minute. */
 export const START_WAIT_MS = 45 * 1000;
 
-/**
- * How long after the browser opened to approve Claude it may open again by itself: Claude Desktop
- * starts the extension again after a few minutes, which would otherwise open it every time.
- */
-export const SIGN_IN_INTERVAL_MS = 10 * 60 * 1000;
-
 const JSON_RPC_METHOD_NOT_FOUND = -32601;
 
 /**
- * Connects to Zendo for a session that's starting, signing in if Zendo asks for it and the browser
- * hasn't opened for it lately, or if another copy of the extension is signing in. Resolves with
- * whether it connected.
+ * Connects to Zendo for a session that's starting, signing in if Zendo asks for it (`sign-in.js`
+ * decides whether the browser opens). Resolves with whether it connected.
  */
-export const connectForSession = async ({
-  connection, store, waitMs = START_WAIT_MS, now = Date.now,
-}) => {
-  const { signInAskedAt } = store.read();
-  const hasAskedLately = signInAskedAt !== undefined && now() - signInAskedAt < SIGN_IN_INTERVAL_MS;
-  const canSignIn = !hasAskedLately || store.isLockedElsewhere();
-
+export const connectForSession = async ({ connection, waitMs = START_WAIT_MS }) => {
   let timer;
   await Promise.race([
-    connection.tryConnect({ canSignIn }),
+    connection.tryConnect({ canSignIn: true }),
     new Promise((resolve) => { timer = setTimeout(resolve, waitMs); }),
   ]);
   clearTimeout(timer);

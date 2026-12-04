@@ -109,7 +109,6 @@ export const createZendoConnection = ({
       }
     } else {
       try {
-        store.update({ signInAskedAt: Date.now() });
         await transport.finishAuth(await signIn.takeAuthorizationCode());
       } finally {
         store.releaseSignInLock();

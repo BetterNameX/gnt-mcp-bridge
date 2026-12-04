@@ -35,8 +35,8 @@ export const describeStartFailure = (state, address, { appName, isClaudeDesktopE
       + `and keep Zendo open, on the same network as this computer. ${tryAgain}`;
   }
   const askAgain = isClaudeDesktopExtension
-    ? 'To ask again, turn the Zendo extension off and on in Claude\'s Settings > Extensions.'
-    : 'To ask again, connect to Zendo again from your AI app.';
-  return `${appName} isn't approved in Zendo. When it connects, your browser opens and Zendo asks you to approve `
-    + `it on your phone or tablet, at most once every 10 minutes. ${askAgain}`;
+    ? 'Turn the Zendo extension off and on in Claude\'s Settings > Extensions,'
+    : 'Connect to Zendo again from your AI app, such as with /mcp in Claude Code,';
+  return `${appName} isn't approved in Zendo. ${askAgain} then approve it on your phone or tablet: Zendo `
+    + 'asks again, or goes on asking if it still is. After you deny it, Zendo isn\'t asked again for 10 minutes.';
 };

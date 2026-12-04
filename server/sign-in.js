@@ -8,8 +8,23 @@ import http from 'node:http';
  * code, which the SDK swaps for tokens.
  */
 
-/** How long to wait for the browser to come back: as long as Zendo waits for the person, and a little more. */
-const SIGN_IN_WAIT_MS = 6 * 60 * 1000;
+/**
+ * How long Zendo keeps a sign-in request open for the person to answer, and turns down another
+ * meanwhile: elderflower-app's APPROVAL_WAIT_MS, in src/mcp-server/oauth.ts. Keep the two in step.
+ */
+const ZENDO_REQUEST_MS = 5 * 60 * 1000;
+
+/** How long after Zendo's request the browser may still come back, once the person has answered. */
+const BROWSER_RETURN_GRACE_MS = 60 * 1000;
+
+/**
+ * How long after the person denied the app the browser doesn't open again by itself: Claude
+ * Desktop starts the extension again after a while, which would ask every time.
+ */
+const DENIED_QUIET_MS = 10 * 60 * 1000;
+
+/** Thrown when the person denied the app in Zendo, or did lately. */
+export class SignInDeniedError extends Error {}
 
 const PAGE_STYLE = 'body{font:17px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;'
   + 'min-height:100vh;align-items:center;justify-content:center;margin:0;color:#1c1c1e;background:#f2f2f7}'
@@ -33,13 +48,17 @@ const answerWithPage = (res, status, title, body) => {
   res.end(writePage(title, body));
 };
 
-/** Creates the sign-in, keeping what it shares with other copies of the extension in `store`. */
+/**
+ * Creates the sign-in, keeping what it shares with other copies of the bridge in `store`: its
+ * registration and tokens, and the request Zendo is asking the person about, so a copy that starts
+ * while Zendo still asks picks it up rather than asking again.
+ */
 export const createSignIn = ({
-  store, callbackPort, clientName, openBrowser, waitMs = SIGN_IN_WAIT_MS,
+  store, callbackPort, clientName, openBrowser, now = Date.now,
 }) => {
   const redirectUrl = `http://127.0.0.1:${callbackPort}/callback`;
   const appName = escapeHtml(clientName);
-  // Kept in memory, not in the store: each copy's sign-in under way is its own.
+  // What the SDK prepares for a new request. A copy that picks up an open request uses its own.
   let authorizationUrl;
   let codeVerifier;
   let expectedState;
@@ -86,7 +105,8 @@ export const createSignIn = ({
     invalidateCredentials: (scope) => {
       switch (scope) {
         case 'all':
-          store.update({ clientInformation: undefined, tokens: undefined });
+          // A request made with the registration goes with it.
+          store.update({ clientInformation: undefined, tokens: undefined, signInRequest: undefined });
           codeVerifier = undefined;
           return;
         case 'client':
@@ -108,10 +128,10 @@ export const createSignIn = ({
   };
 
   /**
-   * Listens for the browser coming back from Zendo. Resolves once it listens, with `code`, which
-   * resolves with the code the browser brings.
+   * Listens for the browser coming back from Zendo, for up to `waitMs`. Resolves once it listens,
+   * with `code`, which resolves with the code the browser brings.
    */
-  const listenForCode = () => new Promise((resolveListening, rejectListening) => {
+  const listenForCode = (waitMs) => new Promise((resolveListening, rejectListening) => {
     let resolveCode;
     let rejectCode;
     const code = new Promise((resolve, reject) => {
@@ -143,7 +163,11 @@ export const createSignIn = ({
       const receivedCode = url.searchParams.get('code');
       if (!receivedCode) {
         answerWithPage(res, 200, `${appName} wasn't connected`, 'It wasn\'t approved in Zendo. You can close this tab.');
-        finish(() => rejectCode(new Error(`Sign-in ended without approval: ${url.searchParams.get('error') ?? 'no code'}`)));
+        const error = url.searchParams.get('error') ?? 'no code';
+        const ended = error === 'access_denied'
+          ? new SignInDeniedError('Denied in Zendo')
+          : new Error(`Sign-in ended without approval: ${error}`);
+        finish(() => rejectCode(ended));
         return;
       }
       answerWithPage(res, 200, `${appName} is connected to Zendo`, `You can close this tab and go back to ${appName}.`);
@@ -159,15 +183,59 @@ export const createSignIn = ({
     });
   });
 
+  /** The request Zendo is still asking the person about, if there is one. */
+  const readOpenRequest = () => {
+    const request = store.read().signInRequest;
+    const isOpen = request !== undefined && now() - request.startedAt < ZENDO_REQUEST_MS;
+    return isOpen ? request : undefined;
+  };
+
+  const hasDeniedLately = () => {
+    const { signInDeniedAt } = store.read();
+    return signInDeniedAt !== undefined && now() - signInDeniedAt < DENIED_QUIET_MS;
+  };
+
   /**
-   * Signs in: opens the browser on the sign-in page the SDK prepared, where Zendo asks the person to
-   * approve the app, and resolves with the code the browser comes back with.
+   * Signs in, and resolves with the code the browser comes back with. While Zendo still asks the
+   * person about a request, picks it up, as Zendo turns down a new one meanwhile: opens the browser on
+   * it again, as the page may have closed with the copy that asked, and listens for its answer.
+   * Otherwise opens the browser on the request the SDK prepared, unless the person denied the app
+   * lately.
    */
   const takeAuthorizationCode = async () => {
-    if (!authorizationUrl) throw new Error('No sign-in page to open');
-    const { code } = await listenForCode();
-    await openBrowser(authorizationUrl.href);
-    return code;
+    const openRequest = readOpenRequest();
+    if (openRequest) {
+      expectedState = openRequest.state;
+      codeVerifier = openRequest.codeVerifier;
+    } else if (hasDeniedLately()) {
+      throw new SignInDeniedError('Denied in Zendo in the last few minutes: not asking again yet');
+    } else if (!authorizationUrl) {
+      throw new Error('No sign-in page to open');
+    }
+
+    const startedAt = openRequest?.startedAt ?? now();
+    const { code } = await listenForCode(startedAt + ZENDO_REQUEST_MS + BROWSER_RETURN_GRACE_MS - now());
+    if (openRequest) {
+      await openBrowser(openRequest.authorizationUrl);
+    } else {
+      store.update({
+        signInRequest: {
+          state: expectedState, codeVerifier, authorizationUrl: authorizationUrl.href, startedAt,
+        },
+      });
+      await openBrowser(authorizationUrl.href);
+    }
+
+    try {
+      const received = await code;
+      store.update({ signInRequest: undefined, signInDeniedAt: undefined });
+      return received;
+    } catch (error) {
+      // Answered or expired: Zendo isn't asking about it any more.
+      const deniedAt = error instanceof SignInDeniedError ? now() : undefined;
+      store.update({ signInRequest: undefined, signInDeniedAt: deniedAt });
+      throw error;
+    }
   };
 
   return { provider, takeAuthorizationCode };

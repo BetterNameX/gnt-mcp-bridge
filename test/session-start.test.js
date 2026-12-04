@@ -4,17 +4,8 @@ import assert from 'node:assert/strict';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 
-import {
-  SIGN_IN_INTERVAL_MS, connectForSession, startSessionOnInitialize,
-} from '../server/session-start.js';
+import { connectForSession, startSessionOnInitialize } from '../server/session-start.js';
 import { ConnectionState } from '../server/zendo-connection.js';
-
-const NOW = 1_000_000_000_000;
-
-const createFakeStore = ({ signInAskedAt, isLockedElsewhere = false } = {}) => ({
-  read: () => ({ signInAskedAt }),
-  isLockedElsewhere: () => isLockedElsewhere,
-});
 
 /** A connection that ends in `endState`, or never ends when it's undefined. */
 const createFakeConnection = (endState) => {
@@ -32,50 +23,19 @@ const createFakeConnection = (endState) => {
 };
 
 describe('connectForSession', () => {
-  it('resolves with whether it connected', async () => {
+  it('connects, signing in if Zendo asks for it, and resolves with whether it connected', async () => {
     const connected = createFakeConnection(ConnectionState.Connected);
     const offline = createFakeConnection(ConnectionState.Offline);
 
-    assert.equal(await connectForSession({ connection: connected, store: createFakeStore(), now: () => NOW }), true);
-    assert.equal(await connectForSession({ connection: offline, store: createFakeStore(), now: () => NOW }), false);
+    assert.equal(await connectForSession({ connection: connected }), true);
+    assert.equal(await connectForSession({ connection: offline }), false);
+    assert.deepEqual(connected.calls, [{ canSignIn: true }]);
   });
 
-  it('signs in unless the browser opened for it lately', async () => {
-    const neverAsked = createFakeConnection(ConnectionState.Connected);
-    const askedLately = createFakeConnection(ConnectionState.NeedsSignIn);
-    const askedLongAgo = createFakeConnection(ConnectionState.Connected);
-
-    await connectForSession({ connection: neverAsked, store: createFakeStore(), now: () => NOW });
-    await connectForSession({
-      connection: askedLately, store: createFakeStore({ signInAskedAt: NOW - 1000 }), now: () => NOW,
-    });
-    await connectForSession({
-      connection: askedLongAgo, store: createFakeStore({ signInAskedAt: NOW - SIGN_IN_INTERVAL_MS }), now: () => NOW,
-    });
-
-    assert.deepEqual(neverAsked.calls, [{ canSignIn: true }]);
-    assert.deepEqual(askedLately.calls, [{ canSignIn: false }]);
-    assert.deepEqual(askedLongAgo.calls, [{ canSignIn: true }]);
-  });
-
-  it('waits for another copy of the extension that is signing in', async () => {
-    const connection = createFakeConnection(ConnectionState.Connected);
-
-    await connectForSession({
-      connection, store: createFakeStore({ signInAskedAt: NOW - 1000, isLockedElsewhere: true }), now: () => NOW,
-    });
-
-    assert.deepEqual(connection.calls, [{ canSignIn: true }]);
-  });
-
-  it('gives up after a while, so Claude Desktop isn\'t kept waiting', async () => {
+  it('gives up after a while, so the AI app isn\'t kept waiting', async () => {
     const connection = createFakeConnection(undefined);
 
-    const isConnected = await connectForSession({
-      connection, store: createFakeStore(), now: () => NOW, waitMs: 10,
-    });
-
-    assert.equal(isConnected, false);
+    assert.equal(await connectForSession({ connection, waitMs: 10 }), false);
   });
 });
 

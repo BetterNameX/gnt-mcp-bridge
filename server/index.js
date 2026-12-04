@@ -100,7 +100,7 @@ const prepareSession = async (initialize) => {
     log,
   });
 
-  if (!await connectForSession({ connection, store })) {
+  if (!await connectForSession({ connection })) {
     log(describeStartFailure(connection.state, address, { appName, isClaudeDesktopExtension }));
     shutDown(1);
   }

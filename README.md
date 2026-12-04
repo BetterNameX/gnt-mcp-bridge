@@ -66,8 +66,12 @@ phone or tablet. Check that your computer shows the same code, then tap **Approv
 
 Once approved, the app can connect whenever the MCP server is on, at any property your phone or tablet
 opens. Zendo lists each app under the name it gives, in **Settings > MCP Server**, where you can revoke
-it. If an app isn't approved, the browser opens to approve it when the app connects, at most once every
-10 minutes.
+it.
+
+If you don't approve in time, the app stops connecting, but Zendo keeps asking for 5 minutes: reconnect
+the app (in Claude Desktop, turn the Zendo extension off and on), and the browser opens on the same
+request, so approving it there still counts. If you deny an app, the browser doesn't open for it again
+for 10 minutes.
 
 ## If your AI app can't connect
 
