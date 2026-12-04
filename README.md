@@ -34,8 +34,10 @@ opens. You can revoke it in Zendo, in Settings > MCP Server.
 ## How it works
 
 Claude Desktop runs `server/index.js`. It opens port 39364 on this computer, forwarded to the address
-you entered, and runs [mcp-remote](https://github.com/geelen/mcp-remote) against it, which speaks MCP
-to Claude and signs in to Zendo. mcp-remote keeps its sign-in in `~/.mcp-auth`.
+you entered, and runs [mcp-remote](https://github.com/geelen/mcp-remote) against it, in the same
+process, which speaks MCP to Claude and signs in to Zendo. mcp-remote keeps its sign-in in
+`~/.mcp-auth`. Claude Desktop can run a copy of the extension for each kind of session: a copy that
+finds the port open uses it, and opens it itself once the other copy stops.
 
 ## Building
 

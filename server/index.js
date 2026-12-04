@@ -1,16 +1,16 @@
-import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { setTimeout as wait } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
 
 import { readZendoAddress } from './address.js';
 import { startForwarder } from './forwarder.js';
 
 /*
  * Claude Desktop runs this as the extension's MCP server, over stdio. It forwards a port on this
- * computer to the Zendo device, and runs mcp-remote against that port: mcp-remote speaks MCP to
- * Claude, and signs in to Zendo the first time, which opens the browser while Zendo asks the person
- * to approve Claude on their phone or tablet.
+ * computer to the Zendo device, and runs mcp-remote against that port, in this same process: Claude
+ * Desktop's built-in Node.js doesn't start other Node.js processes. mcp-remote speaks MCP to Claude,
+ * and signs in to Zendo the first time, which opens the browser while Zendo asks the person to
+ * approve Claude on their phone or tablet.
  */
 
 /**
@@ -25,9 +25,8 @@ const CLIENT_NAME = 'Claude Desktop';
 /** How long mcp-remote waits for the person to approve Claude in Zendo, in seconds: as long as Zendo asks. */
 const SIGN_IN_WAIT_SECONDS = 300;
 
-/** A port still held by the previous run, which Claude Desktop may not have stopped yet, gets this long. */
-const PORT_RETRIES = 10;
-const PORT_RETRY_DELAY_MS = 500;
+/** How often a copy of the extension that shares the port tries to open it itself. */
+const PORT_RETAKE_INTERVAL_MS = 1000;
 
 const log = (message) => console.error(`[zendo] ${message}`);
 
@@ -41,22 +40,33 @@ const readMcpRemotePath = () => {
   return path.join(path.dirname(require.resolve('mcp-remote/package.json')), 'dist', 'proxy.js');
 };
 
-const startForwarderWithRetries = async (target) => {
-  for (let attempt = 1; ; attempt += 1) {
+const openLocalPort = (target) => startForwarder({
+  listenPort: LOCAL_PORT,
+  target,
+  onUnreachable: (error) => log(
+    `Can't reach Zendo at ${target.host}:${target.port} (${error.code ?? error.message}). `
+    + 'Check that the MCP server is on in Zendo, and that this computer is on the same network.',
+  ),
+});
+
+/**
+ * Keeps trying to open the port while another copy of this extension has it, such as the one Claude
+ * Desktop runs for other sessions, so the port stays open when that copy stops.
+ */
+const retakeLocalPort = (target) => {
+  let isTrying = false;
+  const timer = setInterval(async () => {
+    if (isTrying) return;
+    isTrying = true;
     try {
-      return await startForwarder({
-        listenPort: LOCAL_PORT,
-        target,
-        onUnreachable: (error) => log(
-          `Can't reach Zendo at ${target.host}:${target.port} (${error.code ?? error.message}). `
-          + 'Check that the MCP server is on in Zendo, and that this computer is on the same network.',
-        ),
-      });
-    } catch (error) {
-      if (error.code !== 'EADDRINUSE' || attempt === PORT_RETRIES) throw error;
-      await wait(PORT_RETRY_DELAY_MS);
+      await openLocalPort(target);
+      clearInterval(timer);
+    } catch {
+      // Still open elsewhere: try again.
     }
-  }
+    isTrying = false;
+  }, PORT_RETAKE_INTERVAL_MS);
+  timer.unref();
 };
 
 let target;
@@ -66,32 +76,24 @@ try {
   fail(error.message);
 }
 
-let forwarder;
 try {
-  forwarder = await startForwarderWithRetries(target);
+  await openLocalPort(target);
 } catch (error) {
-  fail(error.code === 'EADDRINUSE'
-    ? `Port ${LOCAL_PORT} on this computer is used by another app. Quit it, then restart Claude.`
-    : `Can't open port ${LOCAL_PORT} on this computer: ${error.message}`);
+  if (error.code !== 'EADDRINUSE') {
+    fail(`Can't open port ${LOCAL_PORT} on this computer: ${error.message}`);
+  }
+  log(`Port ${LOCAL_PORT} is already open, most likely by another Claude session's copy of this extension: using it.`);
+  retakeLocalPort(target);
 }
 
-const child = spawn(process.execPath, [
-  readMcpRemotePath(),
-  `http://127.0.0.1:${forwarder.port}/mcp`,
+// mcp-remote reads its arguments as it loads.
+const mcpRemotePath = readMcpRemotePath();
+process.argv = [
+  process.argv[0],
+  mcpRemotePath,
+  `http://127.0.0.1:${LOCAL_PORT}/mcp`,
   '--transport', 'http-only',
   '--auth-timeout', String(SIGN_IN_WAIT_SECONDS),
   '--static-oauth-client-metadata', JSON.stringify({ client_name: CLIENT_NAME }),
-], { stdio: 'inherit' });
-
-const stopChild = (signal) => child.kill(signal);
-process.on('SIGINT', () => stopChild('SIGINT'));
-process.on('SIGTERM', () => stopChild('SIGTERM'));
-
-child.on('error', (error) => {
-  forwarder.close();
-  fail(`Can't start mcp-remote: ${error.message}`);
-});
-child.on('exit', (code, signal) => {
-  forwarder.close();
-  process.exit(code ?? (signal ? 1 : 0));
-});
+];
+await import(pathToFileURL(mcpRemotePath).href);
