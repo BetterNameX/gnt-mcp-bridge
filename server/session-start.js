@@ -9,7 +9,10 @@ import { ConnectionState } from './zendo-connection.js';
  */
 
 /** How long Claude Desktop is kept waiting while Zendo connects: it gives up on an extension at a minute. */
-export const START_WAIT_MS = 45 * 1000;
+export const CLAUDE_DESKTOP_START_WAIT_MS = 45 * 1000;
+
+/** How long other apps are kept waiting while Zendo connects: Claude Code gives up at 30 seconds. */
+export const START_WAIT_MS = 25 * 1000;
 
 const JSON_RPC_METHOD_NOT_FOUND = -32601;
 

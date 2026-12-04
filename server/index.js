@@ -11,7 +11,9 @@ import { readAppName, toFolderName } from './ai-app.js';
 import { createBridge } from './bridge.js';
 import { openSharedPort } from './local-port.js';
 import { describeStartFailure } from './messages.js';
-import { connectForSession, startSessionOnInitialize } from './session-start.js';
+import {
+  CLAUDE_DESKTOP_START_WAIT_MS, START_WAIT_MS, connectForSession, startSessionOnInitialize,
+} from './session-start.js';
 import { createSignIn } from './sign-in.js';
 import { createSignInStore } from './sign-in-store.js';
 import { createZendoConnection } from './zendo-connection.js';
@@ -97,7 +99,8 @@ const prepareSession = async (initialize) => {
     log,
   });
 
-  if (!await connectForSession({ connection })) {
+  const waitMs = isClaudeDesktopExtension ? CLAUDE_DESKTOP_START_WAIT_MS : START_WAIT_MS;
+  if (!await connectForSession({ connection, waitMs })) {
     log(describeStartFailure(connection.state, address, { appName, isClaudeDesktopExtension }));
     shutDown(1);
   }
