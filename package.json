@@ -11,7 +11,7 @@
   "scripts": {
     "test": "node --test",
     "validate": "npx --yes @anthropic-ai/mcpb@2.1.2 validate manifest.json",
-    "pack": "npm run validate && npx --yes @anthropic-ai/mcpb@2.1.2 pack . dist/zendo.mcpb"
+    "pack": "npm run validate && npx --yes @anthropic-ai/mcpb@2.1.2 pack . dist/zendo.mcpb && node scripts/check-package.js"
   },
   "dependencies": {
     "mcp-remote": "0.17.2"
