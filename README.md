@@ -7,7 +7,7 @@ tablet on the same network as your computer.
 ## Download
 
 The latest version is always at
-[releases/latest/download/zendo.mcpb](https://github.com/BetterNameX/gnt-claude-desktop-extension/releases/latest/download/zendo.mcpb).
+[releases/latest/download/zendo.mcpb](https://github.com/BetterNameX/gnt-mcp-bridge/releases/latest/download/zendo.mcpb).
 
 ## Setting up
 

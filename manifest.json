@@ -11,11 +11,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/BetterNameX/gnt-claude-desktop-extension"
+    "url": "https://github.com/BetterNameX/gnt-mcp-bridge"
   },
   "homepage": "https://myzendo.com",
-  "documentation": "https://github.com/BetterNameX/gnt-claude-desktop-extension#readme",
-  "support": "https://github.com/BetterNameX/gnt-claude-desktop-extension/issues",
+  "documentation": "https://github.com/BetterNameX/gnt-mcp-bridge#readme",
+  "support": "https://github.com/BetterNameX/gnt-mcp-bridge/issues",
   "privacy_policies": ["https://myzendo.com/privacy"],
   "icon": "icon.png",
   "license": "MIT",

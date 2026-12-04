@@ -12,7 +12,7 @@ allowed-tools:
 A release is a `vX.Y.Z` tag on `master`. Pushing it runs `.github/workflows/release.yml`, which builds
 `zendo.mcpb` and attaches it to the GitHub release of that name, so the latest build is always at:
 
-https://github.com/BetterNameX/gnt-claude-desktop-extension/releases/latest/download/zendo.mcpb
+https://github.com/BetterNameX/gnt-mcp-bridge/releases/latest/download/zendo.mcpb
 
 Stop and tell the person at the first step that fails. Never force-push, never move or delete a tag
 that has been pushed, and never add a `Co-Authored-By` line to the commit or the tag.
@@ -71,10 +71,10 @@ If the push is refused, say why, and leave the local commit and tag for the pers
 
 ## 6. Report
 
-- Give the person the release, `https://github.com/BetterNameX/gnt-claude-desktop-extension/releases/tag/v<version>`,
-  the stable link above, and the run, `https://github.com/BetterNameX/gnt-claude-desktop-extension/actions`.
+- Give the person the release, `https://github.com/BetterNameX/gnt-mcp-bridge/releases/tag/v<version>`,
+  the stable link above, and the run, `https://github.com/BetterNameX/gnt-mcp-bridge/actions`.
 - If the repo is public, follow the build: poll
-  `https://api.github.com/repos/BetterNameX/gnt-claude-desktop-extension/releases/tags/v<version>` every
+  `https://api.github.com/repos/BetterNameX/gnt-mcp-bridge/releases/tags/v<version>` every
   15 seconds, for up to 5 minutes, until it lists a `zendo.mcpb` asset, then say the release is out. A
   404 for longer than that, or from the start while the repo is private, means: ask the person to check
   the run in Actions.
