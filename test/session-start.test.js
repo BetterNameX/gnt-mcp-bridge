@@ -123,8 +123,13 @@ describe('startSessionOnInitialize', () => {
   it('holds initialize, and what follows it, until the session is ready', async () => {
     const stdio = createFakeStdio();
     let finishPreparing;
+    let preparedFor;
     await startSessionOnInitialize({
-      stdio, prepare: () => new Promise((resolve) => { finishPreparing = () => resolve(createTestServer()); }),
+      stdio,
+      prepare: (initialize) => new Promise((resolve) => {
+        preparedFor = initialize.params.clientInfo.name;
+        finishPreparing = () => resolve(createTestServer());
+      }),
     });
 
     stdio.receive(INITIALIZE);
@@ -132,6 +137,7 @@ describe('startSessionOnInitialize', () => {
     stdio.receive({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
     await flush();
     assert.deepEqual(stdio.sent, []);
+    assert.equal(preparedFor, 'claude');
 
     finishPreparing();
     await flush();

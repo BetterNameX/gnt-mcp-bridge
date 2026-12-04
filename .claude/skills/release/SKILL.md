@@ -1,5 +1,5 @@
 ---
-description: Release a new version of the Zendo extension for Claude Desktop. Asks for the bump (major, minor or patch), then bumps the version, tests, commits, tags and pushes; GitHub Actions builds zendo.mcpb and attaches it to the release. Only when the person asks.
+description: Release a new version of the Zendo MCP Bridge. Asks for the bump (major, minor or patch), then bumps the version, tests, commits, tags and pushes; GitHub Actions builds zendo.mcpb, attaches it to the release and publishes the npm package. Only when the person asks.
 disable-model-invocation: true
 allowed-tools:
   - Bash
@@ -10,7 +10,8 @@ allowed-tools:
 # Release
 
 A release is a `vX.Y.Z` tag on `master`. Pushing it runs `.github/workflows/release.yml`, which builds
-`zendo.mcpb` and attaches it to the GitHub release of that name, so the latest build is always at:
+`zendo.mcpb`, attaches it to the GitHub release of that name and publishes `@betternamex/mcp-bridge` to
+npm. The latest extension is always at:
 
 https://github.com/BetterNameX/gnt-mcp-bridge/releases/latest/download/zendo.mcpb
 
@@ -72,7 +73,9 @@ If the push is refused, say why, and leave the local commit and tag for the pers
 ## 6. Report
 
 - Give the person the release, `https://github.com/BetterNameX/gnt-mcp-bridge/releases/tag/v<version>`,
-  the stable link above, and the run, `https://github.com/BetterNameX/gnt-mcp-bridge/actions`.
+  the stable link above, the run, `https://github.com/BetterNameX/gnt-mcp-bridge/actions`, and the npm
+  package, `https://www.npmjs.com/package/@betternamex/mcp-bridge`. If the run warns that the package
+  isn't on npm yet, tell them its first version is published by hand: see "Releasing" in the README.
 - If the repo is public, follow the build: poll
   `https://api.github.com/repos/BetterNameX/gnt-mcp-bridge/releases/tags/v<version>` every
   15 seconds, for up to 5 minutes, until it lists a `zendo.mcpb` asset, then say the release is out. A

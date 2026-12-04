@@ -41,10 +41,10 @@ export const connectForSession = async ({
 };
 
 /**
- * Starts the session on `stdio` once `prepare` resolves with the server for it: on Claude's
- * `initialize`, which Claude Desktop doesn't send to a copy it starts only to probe. Until then, any
- * other request is answered as one the extension doesn't know, as the MCP SDK's server answers it.
- * `onError` is called if the session can't start.
+ * Starts the session on `stdio` once `prepare`, given the app's `initialize` message, resolves with
+ * the server for it. Claude Desktop doesn't send `initialize` to a copy it starts only to probe.
+ * Until then, any other request is answered as one the bridge doesn't know, as the MCP SDK's server
+ * answers it. `onError` is called if the session can't start.
  */
 export const startSessionOnInitialize = ({ stdio, prepare, onError }) => {
   const held = [];
@@ -55,8 +55,8 @@ export const startSessionOnInitialize = ({ stdio, prepare, onError }) => {
     close: () => stdio.close(),
   };
 
-  const startSession = async () => {
-    const server = await prepare();
+  const startSession = async (initialize) => {
+    const server = await prepare(initialize);
     await server.connect(session);
     hasStarted = true;
     held.splice(0).forEach(([message, extra]) => session.onmessage?.(message, extra));
@@ -70,7 +70,7 @@ export const startSessionOnInitialize = ({ stdio, prepare, onError }) => {
     const isFirstInitialize = message.method === 'initialize' && held.length === 0;
     if (isFirstInitialize || held.length > 0) {
       held.push([message, extra]);
-      if (isFirstInitialize) startSession().catch(onError);
+      if (isFirstInitialize) startSession(message).catch(onError);
       return;
     }
     if (message.id !== undefined) {

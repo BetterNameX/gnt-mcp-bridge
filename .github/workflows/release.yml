@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: write
+  # npm's trusted publishing: npm checks this workflow's identity, so no npm token is kept.
+  id-token: write
 
 jobs:
   release:
@@ -45,3 +47,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" dist/zendo.mcpb --title "$GITHUB_REF_NAME" --notes-from-tag --verify-tag
+
+      - name: Publish to npm
+        run: |
+          NAME="$(node -p "require('./package.json').name")"
+          VERSION="${GITHUB_REF_NAME#v}"
+          if ! npm view "$NAME" name >/dev/null 2>&1; then
+            echo "::warning::$NAME isn't on npm yet: publish its first version by hand, then add this workflow as its trusted publisher."
+          elif npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "$NAME@$VERSION is already on npm."
+          else
+            # Trusted publishing needs npm 11.5.1 or later.
+            npm install --global npm@11
+            npm publish
+          fi

@@ -22,17 +22,21 @@ export const describeNotConnected = (state, address) => {
 };
 
 /**
- * Says why the extension couldn't start, for the person: Claude Desktop shows it in its logs. It
- * starts again by itself after a while.
+ * Says why the bridge couldn't start, for the person: the AI app shows it in its logs. Claude Desktop
+ * starts the extension again by itself after a while; other apps connect again when asked.
  */
-export const describeStartFailure = (state, address) => {
-  const startAgain = 'Claude tries again by itself after a few minutes. To try straight away, turn the Zendo '
-    + 'extension off and on in Claude\'s Settings > Extensions.';
+export const describeStartFailure = (state, address, { appName, isClaudeDesktopExtension }) => {
+  const tryAgain = isClaudeDesktopExtension
+    ? 'Claude tries again by itself after a few minutes. To try straight away, turn the Zendo extension off and '
+      + 'on in Claude\'s Settings > Extensions.'
+    : 'Then connect to Zendo again from your AI app, such as with /mcp in Claude Code.';
   if (state === ConnectionState.Offline) {
     return `Can't reach Zendo at ${address}. Open Zendo on your phone or tablet, turn on Settings > MCP Server, `
-      + `and keep Zendo open, on the same network as this computer. ${startAgain}`;
+      + `and keep Zendo open, on the same network as this computer. ${tryAgain}`;
   }
-  return 'Claude isn\'t approved in Zendo. When Claude starts, your browser opens and Zendo asks you to approve it '
-    + 'on your phone or tablet, at most once every 10 minutes. To ask again, turn the Zendo extension off and on '
-    + 'in Claude\'s Settings > Extensions.';
+  const askAgain = isClaudeDesktopExtension
+    ? 'To ask again, turn the Zendo extension off and on in Claude\'s Settings > Extensions.'
+    : 'To ask again, connect to Zendo again from your AI app.';
+  return `${appName} isn't approved in Zendo. When it connects, your browser opens and Zendo asks you to approve `
+    + `it on your phone or tablet, at most once every 10 minutes. ${askAgain}`;
 };

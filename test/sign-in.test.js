@@ -48,7 +48,7 @@ describe('createSignIn', () => {
 
     assert.equal(await code, 'abc');
     assert.equal(stale.status, 400);
-    assert.match(await answer.text(), /Claude is connected to Zendo/);
+    assert.match(await answer.text(), /<h1>Claude Desktop is connected to Zendo<\/h1>/);
     assert.equal(answer.headers.get('connection'), 'close');
     assert.deepEqual(opened, [`http://127.0.0.1:39364/oauth/authorize?state=${state}`]);
   });

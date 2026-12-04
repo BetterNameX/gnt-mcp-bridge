@@ -15,6 +15,13 @@ const PAGE_STYLE = 'body{font:17px -apple-system,BlinkMacSystemFont,"Segoe UI",s
   + 'min-height:100vh;align-items:center;justify-content:center;margin:0;color:#1c1c1e;background:#f2f2f7}'
   + '@media(prefers-color-scheme:dark){body{color:#f2f2f7;background:#1c1c1e}}main{max-width:28rem;padding:2rem;text-align:center}';
 
+const HTML_ESCAPES = {
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+};
+
+/** Escapes text for a page: the app's name is what the app gives. */
+const escapeHtml = (text) => text.replace(/[&<>"']/g, (character) => HTML_ESCAPES[character]);
+
 const writePage = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8">`
   + `<meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>`
   + `<style>${PAGE_STYLE}</style></head><body><main><h1>${title}</h1><p>${body}</p></main></body></html>`;
@@ -31,6 +38,7 @@ export const createSignIn = ({
   store, callbackPort, clientName, openBrowser, waitMs = SIGN_IN_WAIT_MS,
 }) => {
   const redirectUrl = `http://127.0.0.1:${callbackPort}/callback`;
+  const appName = escapeHtml(clientName);
   // Kept in memory, not in the store: each copy's sign-in under way is its own.
   let authorizationUrl;
   let codeVerifier;
@@ -128,17 +136,17 @@ export const createSignIn = ({
         return;
       }
       if (url.searchParams.get('state') !== expectedState) {
-        answerWithPage(res, 400, 'This sign-in is out of date', 'You can close this tab, and connect again from Claude.');
+        answerWithPage(res, 400, 'This sign-in is out of date', `You can close this tab, and connect again from ${appName}.`);
         return;
       }
 
       const receivedCode = url.searchParams.get('code');
       if (!receivedCode) {
-        answerWithPage(res, 200, 'Claude wasn\'t connected', 'It wasn\'t approved in Zendo. You can close this tab.');
+        answerWithPage(res, 200, `${appName} wasn't connected`, 'It wasn\'t approved in Zendo. You can close this tab.');
         finish(() => rejectCode(new Error(`Sign-in ended without approval: ${url.searchParams.get('error') ?? 'no code'}`)));
         return;
       }
-      answerWithPage(res, 200, 'Claude is connected to Zendo', 'You can close this tab and go back to Claude.');
+      answerWithPage(res, 200, `${appName} is connected to Zendo`, `You can close this tab and go back to ${appName}.`);
       finish(() => resolveCode(receivedCode));
     });
 
