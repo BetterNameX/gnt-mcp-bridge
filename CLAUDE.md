@@ -4,7 +4,7 @@ The bridge between AI apps on a computer and the MCP server in the Zendo app: `s
 forwards a port on the computer to the Zendo device, connects to Zendo's MCP server through it with
 the MCP SDK, and passes Zendo's tools on (`server/bridge.js`). It ships two ways from this one codebase
 and version: Claude Desktop's extension, `zendo.mcpb` (`manifest.json`, which runs it with
-`--claude-desktop-extension`), and the npm package `@betternamex/mcp-bridge`, which other AI apps run
+`--claude-desktop-extension`), and the npm package `@myzendo/mcp-bridge`, which other AI apps run
 with the address as its argument. The MCP server and its sign-in live in the Zendo app
 (elderflower-app, `docs/mcp-server.md`).
 

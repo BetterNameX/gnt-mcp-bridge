@@ -7,7 +7,7 @@ phone or tablet on the same network as your computer.
 It comes two ways:
 
 - **Claude Desktop:** as Zendo's extension, `zendo.mcpb`.
-- **Claude Code and other AI apps:** as the npm package `@betternamex/mcp-bridge`, which the AI app
+- **Claude Code and other AI apps:** as the npm package `@myzendo/mcp-bridge`, which the AI app
   runs.
 
 ## Before you start
@@ -33,7 +33,7 @@ straight away once the server is on, turn the Zendo extension off and on in Clau
 Add Zendo with the address Zendo shows:
 
 ```sh
-claude mcp add zendo -- npx -y @betternamex/mcp-bridge http://192.168.1.20:9364/mcp
+claude mcp add zendo -- npx -y @myzendo/mcp-bridge http://192.168.1.20:9364/mcp
 ```
 
 Or add it to a project's `.mcp.json`:
@@ -44,7 +44,7 @@ Or add it to a project's `.mcp.json`:
     "zendo": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@betternamex/mcp-bridge", "http://192.168.1.20:9364/mcp"]
+      "args": ["-y", "@myzendo/mcp-bridge", "http://192.168.1.20:9364/mcp"]
     }
   }
 }
@@ -56,7 +56,7 @@ then reconnect Zendo in `/mcp`.
 ## Other AI apps
 
 Any AI app that runs MCP servers as commands on your computer can use the bridge: give it the command
-`npx -y @betternamex/mcp-bridge <address>`, with the address Zendo shows. The address can also come
+`npx -y @myzendo/mcp-bridge <address>`, with the address Zendo shows. The address can also come
 from the `ZENDO_ADDRESS` environment variable. Requires Node.js 20 or later.
 
 ## Approving your AI app

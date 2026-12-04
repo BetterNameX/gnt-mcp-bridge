@@ -10,7 +10,7 @@ allowed-tools:
 # Release
 
 A release is a `vX.Y.Z` tag on `master`. Pushing it runs `.github/workflows/release.yml`, which builds
-`zendo.mcpb`, attaches it to the GitHub release of that name and publishes `@betternamex/mcp-bridge` to
+`zendo.mcpb`, attaches it to the GitHub release of that name and publishes `@myzendo/mcp-bridge` to
 npm. The latest extension is always at:
 
 https://github.com/BetterNameX/gnt-mcp-bridge/releases/latest/download/zendo.mcpb
@@ -74,7 +74,7 @@ If the push is refused, say why, and leave the local commit and tag for the pers
 
 - Give the person the release, `https://github.com/BetterNameX/gnt-mcp-bridge/releases/tag/v<version>`,
   the stable link above, the run, `https://github.com/BetterNameX/gnt-mcp-bridge/actions`, and the npm
-  package, `https://www.npmjs.com/package/@betternamex/mcp-bridge`. If the run warns that the package
+  package, `https://www.npmjs.com/package/@myzendo/mcp-bridge`. If the run warns that the package
   isn't on npm yet, tell them its first version is published by hand: see "Releasing" in the README.
 - If the repo is public, follow the build: poll
   `https://api.github.com/repos/BetterNameX/gnt-mcp-bridge/releases/tags/v<version>` every
