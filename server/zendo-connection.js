@@ -15,6 +15,8 @@ export const ConnectionState = Object.freeze({
   NeedsSignIn: 'needsSignIn',
   /** The browser is open on the sign-in, and Zendo is asking the person to approve the app. */
   SigningIn: 'signingIn',
+  /** Zendo answered with an error, not a refusal: tried again only when asked (`lastFailure`). */
+  Failed: 'failed',
   Connected: 'connected',
 });
 
@@ -40,6 +42,13 @@ export class NotConnectedError extends Error {
 
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
+/** Thrown when signing in ends without tokens, with what ended it as its cause. */
+class SignInFailedError extends Error {
+  constructor(cause) {
+    super(cause?.message ?? String(cause), { cause });
+  }
+}
+
 /** Whether an error says Zendo couldn't be reached, rather than that it answered with an error. */
 const isUnreachable = (error) => {
   if (error instanceof TypeError) return true;
@@ -61,6 +70,8 @@ export const createZendoConnection = ({
   let refusedTokens;
   // Logged once until it changes, as it's tried again every few seconds.
   let lastError;
+  // What Zendo answered with, the last time it answered with an error.
+  let lastFailure;
   const listeners = new Set();
 
   const setState = (next) => {
@@ -110,6 +121,8 @@ export const createZendoConnection = ({
     } else {
       try {
         await transport.finishAuth(await signIn.takeAuthorizationCode());
+      } catch (error) {
+        throw new SignInFailedError(error);
       } finally {
         store.releaseSignInLock();
       }
@@ -153,12 +166,16 @@ export const createZendoConnection = ({
         const described = describeError(error);
         if (described !== lastError) log(`Can't connect to Zendo: ${described}`);
         lastError = described;
-        if (isUnreachable(error)) {
+        const cause = error instanceof SignInFailedError ? error.cause : error;
+        if (isUnreachable(cause)) {
           setState(ConnectionState.Offline);
-        } else {
-          // A sign-in that wasn't approved, or a refusal: asked again only when the person wants to.
+        } else if (error instanceof SignInFailedError) {
+          // Not approved, or the sign-in failed: asked again only when the person wants to.
           refusedTokens = store.read().tokens;
           setState(ConnectionState.NeedsSignIn);
+        } else {
+          lastFailure = error?.message ?? String(error);
+          setState(ConnectionState.Failed);
         }
       } finally {
         attempt = undefined;
@@ -203,6 +220,10 @@ export const createZendoConnection = ({
   return {
     get state() {
       return state;
+    },
+    /** What Zendo answered with, the last time it answered with an error. */
+    get lastFailure() {
+      return lastFailure;
     },
     /** What Zendo hands its clients about using it, once connected. */
     readInstructions: () => client?.getInstructions(),

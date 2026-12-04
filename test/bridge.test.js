@@ -123,6 +123,18 @@ describe('createBridge', () => {
     assert.equal(readText(result), 'Zendo ran get_property');
   });
 
+  it('says Zendo answered with an error, and what it said, rather than that the app isn\'t approved', async () => {
+    const connection = createFakeConnection();
+    const claude = await connectClaude(connection);
+    connection.lastFailure = 'Parse error';
+    connection.setState(ConnectionState.Failed);
+
+    const result = await claude.callTool({ name: 'get_property', arguments: {} });
+
+    assert.equal(result.isError, true);
+    assert.match(readText(result), /^Zendo answered with an error: Parse error\. .*up to date/);
+  });
+
   it('answers a tool list with an error while Zendo isn\'t connected', async () => {
     const connection = createFakeConnection();
     const claude = await connectClaude(connection);

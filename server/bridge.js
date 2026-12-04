@@ -68,7 +68,7 @@ export const createBridge = ({
       return await connection.listTools(request.params);
     } catch (error) {
       if (!(error instanceof NotConnectedError)) throw error;
-      throw new McpError(ErrorCode.InternalError, describeNotConnected(error.state, address));
+      throw new McpError(ErrorCode.InternalError, describeNotConnected(error.state, address, connection.lastFailure));
     }
   });
 
@@ -78,7 +78,7 @@ export const createBridge = ({
       return await connection.callTool({ name: request.params.name, arguments: request.params.arguments });
     } catch (error) {
       if (!(error instanceof NotConnectedError)) throw error;
-      return answerWithText(describeNotConnected(error.state, address));
+      return answerWithText(describeNotConnected(error.state, address, connection.lastFailure));
     }
   });
 

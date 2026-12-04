@@ -101,7 +101,9 @@ const prepareSession = async (initialize) => {
 
   const waitMs = isClaudeDesktopExtension ? CLAUDE_DESKTOP_START_WAIT_MS : START_WAIT_MS;
   if (!await connectForSession({ connection, waitMs })) {
-    log(describeStartFailure(connection.state, address, { appName, isClaudeDesktopExtension }));
+    log(describeStartFailure(connection.state, address, {
+      appName, isClaudeDesktopExtension, failure: connection.lastFailure,
+    }));
     shutDown(1);
   }
   const server = createBridge({
