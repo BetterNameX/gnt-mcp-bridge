@@ -132,10 +132,11 @@ describe('the pairing code', () => {
     }
   });
 
-  it('turns what a person typed into the code, ignoring case, spaces and hyphens', () => {
+  it('turns what a person typed into the code, ignoring case, whitespace and hyphens', () => {
     assert.equal(normalisePairingCode(vectors.code.typed), vectors.code.code);
     assert.equal(normalisePairingCode(' K7R-4XM '), 'K7R4XM');
     assert.equal(normalisePairingCode('k-7-r 4 x-m'), 'K7R4XM');
+    assert.equal(normalisePairingCode('\tk7r\u00a04xm\n'), 'K7R4XM');
   });
 
   it('upper-cases ASCII letters only, so no other letter turns into the code\'s', () => {

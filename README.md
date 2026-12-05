@@ -73,7 +73,7 @@ it. An app you revoke asks to pair again the next time it connects.
 
 If you don't type the code in time, the app stops connecting, but Zendo keeps asking for 5 minutes:
 reconnect the app (in Claude Desktop, turn the Zendo extension off and on), and the page opens again
-for the same pairing. If you deny an app on your phone or tablet, the page doesn't open for it again for
+for the same pairing. If you stop pairing an app on your phone or tablet, the page doesn't open for it again for
 10 minutes. Zendo pairs one app at a time, and after too many wrong codes it doesn't take new pairings
 for a while: your AI app says when to try again.
 
@@ -81,8 +81,8 @@ for a while: your AI app says when to try again.
 
 - Check that the MCP server is on in Zendo, and that your computer is on the same network as your phone
   or tablet.
-- If another AI app is pairing, finish pairing it, or tap **Deny** on your phone or tablet, then connect
-  again.
+- If another AI app is pairing, finish pairing it, or tap **Deny** or **Cancel** on your phone or tablet,
+  then connect again.
 - If your AI app says Zendo isn't taking new pairings, connect again once the time it gives is up.
 - If your AI app says Zendo and the bridge have no encryption in common, update Zendo on your phone or
   tablet, and the bridge: in Claude Desktop, the Zendo extension.

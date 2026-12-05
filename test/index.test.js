@@ -67,7 +67,7 @@ describe('the bridge', { skip: process.platform === 'win32' }, () => {
     const [url] = run.readOpened();
     assert.match(url, /^http:\/\/127\.0\.0\.1:\d+\/pair\//);
     device.tapPair();
-    assert.match((await typeCode(url, DEVICE_CODE)).html, /claude-code is paired with Zendo/);
+    assert.match((await typeCode(url, DEVICE_CODE)).html, /&quot;claude-code&quot; is paired<\/h1>/);
     await connecting;
 
     assert.equal(bridge.client.getInstructions(), ZENDO_INSTRUCTIONS);

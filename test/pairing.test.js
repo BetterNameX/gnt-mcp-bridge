@@ -86,15 +86,15 @@ describe('createPairing', () => {
     assert.match(url, /^http:\/\/127\.0\.0\.1:\d+\/pair\/[A-Za-z0-9_-]{22}$/);
     assert.deepEqual(device.pairRequests, [{ app: APP, suites: [1] }]);
     const page = await (await fetch(url)).text();
-    assert.match(page, /<h1>Pair Claude Code with Zendo<\/h1>/);
-    assert.match(page, /<form method="post">.*Tap Pair in Zendo on your phone or tablet to see the code, then type it here\./);
+    assert.match(page, /<h1>Pair &quot;Claude Code&quot;<br>with Zendo<\/h1>/);
+    assert.match(page, /<label for="code">Tap Pair in Zendo on your phone or tablet,<br>then type the code here\.<\/label>/);
     assert.match(page, /<input id="code" name="code"/);
 
     const typed = await typeCode(url, 'k7r 4-xm');
     const paired = await result;
 
     assert.equal(typed.status, 200);
-    assert.match(typed.html, /<h1>Claude Code is paired with Zendo<\/h1>/);
+    assert.match(typed.html, /<svg class="paired"[^]*<h1>&quot;Claude Code&quot; is paired<\/h1>/);
     assert.equal(hasOpenedPage, true);
     assert.deepEqual(device.apps.get(paired.clientId).pairingKey, paired.pairingKey);
     assert.deepEqual(testPairing.store.readPairing(), paired);
@@ -128,7 +128,7 @@ describe('createPairing', () => {
 
     assert.match((await typeCode(url, 'K7R4XN')).html, /That isn&#39;t the code Zendo shows\. You have 2 tries left\./);
     assert.match((await typeCode(url, 'K7R4XP')).html, /You have 1 try left\./);
-    assert.match((await typeCode(url, DEVICE_CODE)).html, /is paired with Zendo/);
+    assert.match((await typeCode(url, DEVICE_CODE)).html, /is paired<\/h1>/);
     assert.ok(await result);
     assert.equal(countShares(), 3);
   });
@@ -145,7 +145,7 @@ describe('createPairing', () => {
     assert.equal(testPairing.store.read().pairingRequest.triesUsed, 0);
     device.tapPair();
     assert.match((await typeCode(url, 'K7R4XN')).html, /You have 2 tries left\./);
-    assert.match((await typeCode(url, DEVICE_CODE)).html, /is paired with Zendo/);
+    assert.match((await typeCode(url, DEVICE_CODE)).html, /is paired<\/h1>/);
     assert.ok(await result);
   });
 
@@ -185,7 +185,7 @@ describe('createPairing', () => {
 
     const typed = await typeCode(url, DEVICE_CODE);
 
-    assert.match(typed.html, /<h1>Claude Code wasn&#39;t paired<\/h1>.*denied in Zendo/);
+    assert.match(typed.html, /<svg class="not-paired"[^]*<h1>&quot;Claude Code&quot; wasn&#39;t paired<\/h1>.*stopped in Zendo/);
     await assert.rejects(result, (error) => error.reason === PairingEnd.Denied);
     assert.equal(testPairing.store.read().deniedAt, now);
     assert.equal(testPairing.pairing.hasDeniedLately(), true);
@@ -519,7 +519,7 @@ describe('the code page', () => {
     const { result, url } = await startPairing({ pairing, opened }, { signal: stop.signal });
     const page = await (await fetch(url)).text();
 
-    assert.match(page, /Pair &lt;b&gt;App&lt;\/b&gt; with Zendo/);
+    assert.match(page, /<h1>Pair &quot;&lt;b&gt;App&lt;\/b&gt;&quot;<br>with Zendo<\/h1>/);
     stop.abort();
     await assert.rejects(result, { name: 'AbortError' });
   });

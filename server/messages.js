@@ -31,10 +31,10 @@ export const describeNotConnected = (state, {
     case ConnectionState.NeedsPairing:
       if (pairingEnd === PairingEnd.Busy) {
         return 'Zendo is pairing another AI app, and pairs one at a time. Ask the person to finish pairing it, or to '
-          + 'tap Deny on their phone or tablet, then try again.';
+          + 'stop it on their phone or tablet, then try again.';
       }
       if (pairingEnd === PairingEnd.Denied || pairingEnd === PairingEnd.DeniedLately) {
-        return `The person denied ${appName} in Zendo, so Zendo isn't asked again for 10 minutes after that. If they `
+        return `The person stopped pairing ${appName} in Zendo, so Zendo isn't asked again for 10 minutes after that. If they `
           + 'want to use Zendo here, try again once the 10 minutes are up.';
       }
       if (pairingEnd === PairingEnd.NotTakingPairings) {
@@ -90,11 +90,11 @@ export const describeStartFailure = (state, address, {
   }
 
   if (pairingEnd === PairingEnd.Busy) {
-    return 'Zendo is pairing another AI app, and pairs one at a time. Finish pairing it, or tap Deny on your phone or '
+    return 'Zendo is pairing another AI app, and pairs one at a time. Finish pairing it, or stop it on your phone or '
       + `tablet. ${tryAgain}`;
   }
   if (pairingEnd === PairingEnd.Denied || pairingEnd === PairingEnd.DeniedLately) {
-    return `${appName} was denied in Zendo, so Zendo isn't asked again for 10 minutes. To pair it after that, `
+    return `Pairing ${appName} was stopped in Zendo, so Zendo isn't asked again for 10 minutes. To pair it after that, `
       + `${connectAgain}, then ${TYPE_THE_CODE}.`;
   }
   if (pairingEnd === PairingEnd.NotTakingPairings) {

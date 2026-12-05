@@ -27,12 +27,12 @@ export const createPairingCode = (randomBytes) => {
 };
 
 /**
- * Turns what a person typed into the code it stands for: spaces and hyphens dropped, and ASCII
+ * Turns what a person typed into the code it stands for: whitespace and hyphens dropped, and ASCII
  * letters in upper case. Only ASCII, so no letter elsewhere becomes one of the code's (`ß` would
  * become `SS`). It doesn't check the result: `isValidPairingCode` does.
  */
 export const normalisePairingCode = (typed) => typed
-  .replace(/[ -]/g, '')
+  .replace(/[\s-]/g, '')
   .replace(/[a-z]/g, (letter) => letter.toUpperCase());
 
 /** Whether `code` is a code as Zendo makes them: 6 characters, every one in the alphabet. */

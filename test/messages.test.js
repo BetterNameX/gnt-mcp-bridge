@@ -28,7 +28,7 @@ describe('describeStartFailure', () => {
     const denied = describeStartFailure(ConnectionState.NeedsPairing, ADDRESS, { ...CLAUDE_CODE, pairingEnd: PairingEnd.DeniedLately });
     const busy = describeStartFailure(ConnectionState.NeedsPairing, ADDRESS, { ...CLAUDE_CODE, pairingEnd: PairingEnd.Busy });
 
-    assert.match(denied, /^claude-code was denied in Zendo, so Zendo isn't asked again for 10 minutes\./);
+    assert.match(denied, /^Pairing claude-code was stopped in Zendo, so Zendo isn't asked again for 10 minutes\./);
     assert.match(busy, /^Zendo is pairing another AI app, and pairs one at a time\./);
   });
 
@@ -65,7 +65,7 @@ describe('describeNotConnected', () => {
 
     assert.match(needsPairing, /^Zendo can be reached, but Cursor isn't paired with it\. Try again: the browser opens a page/);
     assert.match(needsPairing, /Once they tap Pair there, Zendo shows a code for them to type in the page\.$/);
-    assert.match(denied, /^The person denied Cursor in Zendo/);
+    assert.match(denied, /^The person stopped pairing Cursor in Zendo/);
   });
 
   it('tells the model when Zendo takes pairings again', () => {
