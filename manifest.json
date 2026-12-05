@@ -4,7 +4,7 @@
   "display_name": "Zendo",
   "version": "1.2.2",
   "description": "Connect to the MCP server in the Zendo app to explore and set up a property: its rooms, accessories, shortcuts and more.",
-  "long_description": "With the MCP server in the Zendo app, Claude can explore and set up a property with you.\n\nYou can:\n•  Explore a property: its floors, rooms, accessories, light moods, people and shortcuts\n•  Name and arrange floors and rooms, and link each room to its zone on your hub\n•  Add accessories from your hub, each in its room with the right icon\n•  Add shortcuts and location automations\n•  Maintain the wall panels and tablets that run Zendo, and choose what their screens show\n•  …and more\n\nTo get started:\n1. Open Zendo on a phone or tablet on the same network as this computer.\n2. Go to Settings > MCP Server and turn it on.\n3. Enter the address Zendo shows when you install the extension, such as `http://192.168.1.20:9364/mcp`.\n4. The first time Claude connects, your browser opens and Zendo asks you to approve Claude. Check that your computer shows the same code, then tap **Approve**.\n\nThe MCP server is built into the Zendo app and runs on your local network. **Turn it on before you open Claude**, and keep Zendo open while you use it. If it was off, turn the Zendo extension off and on in Settings > Extensions once it's on. On a Mac, allow Claude to access devices on your local network if it asks.",
+  "long_description": "With the MCP server in the Zendo app, Claude can explore and set up a property with you.\n\nYou can:\n•  Explore a property: its floors, rooms, accessories, light moods, people and shortcuts\n•  Name and arrange floors and rooms, and link each room to its zone on your hub\n•  Add accessories from your hub, each in its room with the right icon\n•  Add shortcuts and location automations\n•  Maintain the wall panels and tablets that run Zendo, and choose what their screens show\n•  …and more\n\nTo get started:\n1. Open Zendo on a phone or tablet on the same network as this computer.\n2. Go to Settings > MCP Server and turn it on.\n3. Enter the address Zendo shows when you install the extension, such as `192.168.1.20`. Add a port only if it isn't 9364, such as `192.168.1.20:9365`.\n4. The first time Claude connects, your browser opens a page on this computer, and Zendo asks on your phone or tablet. Tap Pair there to see a code, and type it in the page.\n\nThe MCP server is built into the Zendo app and runs on your local network. **Turn it on before you open Claude**, and keep Zendo open while you use it. If it was off, turn the Zendo extension off and on in Settings > Extensions once it's on. On a Mac, allow Claude to access devices on your local network if it asks.",
   "author": {
     "name": "Zendo",
     "url": "https://github.com/BetterNameX"
@@ -35,7 +35,7 @@
     "zendo_address": {
       "type": "string",
       "title": "Zendo address",
-      "description": "The address Zendo shows in Settings > MCP Server once the server is on, such as http://192.168.1.20:9364/mcp.",
+      "description": "The address Zendo shows in Settings > MCP Server once the server is on, such as 192.168.1.20. Add a port only if it isn't 9364, such as 192.168.1.20:9365.",
       "required": true
     }
   },
@@ -43,7 +43,7 @@
   "compatibility": {
     "platforms": ["darwin", "win32"],
     "runtimes": {
-      "node": ">=20.0.0"
+      "node": ">=20.19.0"
     }
   }
 }

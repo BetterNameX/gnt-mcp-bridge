@@ -1,7 +1,7 @@
 /** The port Zendo's MCP server listens on. */
 export const ZENDO_PORT = 9364;
 
-const EXAMPLE_ADDRESS = 'http://192.168.1.20:9364/mcp';
+const EXAMPLE_ADDRESS = '192.168.1.20';
 
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 
@@ -9,8 +9,9 @@ const describeWhereToFindIt = () => `Copy it from Zendo, in Settings > MCP Serve
 
 /**
  * Reads the Zendo device's host and port from the address the person entered: the one Zendo shows in
- * Settings > MCP Server, or only its IP address, with or without the port. Throws an error worded for
- * the person when it can't be used.
+ * Settings > MCP Server, such as `192.168.1.20`, on port 9364, or with a port, such as
+ * `192.168.1.20:9365`, or a full URL, such as `http://192.168.1.20:9364/mcp`. Throws an error worded
+ * for the person when it can't be used.
  */
 export const readZendoAddress = (text) => {
   const trimmed = (text ?? '').trim();

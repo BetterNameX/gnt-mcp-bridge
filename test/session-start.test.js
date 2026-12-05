@@ -23,13 +23,13 @@ const createFakeConnection = (endState) => {
 };
 
 describe('connectForSession', () => {
-  it('connects, signing in if Zendo asks for it, and resolves with whether it connected', async () => {
+  it('connects, pairing the app if it has to, and resolves with whether it connected', async () => {
     const connected = createFakeConnection(ConnectionState.Connected);
     const offline = createFakeConnection(ConnectionState.Offline);
 
     assert.equal(await connectForSession({ connection: connected }), true);
     assert.equal(await connectForSession({ connection: offline }), false);
-    assert.deepEqual(connected.calls, [{ canSignIn: true }]);
+    assert.deepEqual(connected.calls, [{ canPair: true }]);
   });
 
   it('gives up after a while, so the AI app isn\'t kept waiting', async () => {

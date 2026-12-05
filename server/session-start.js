@@ -8,22 +8,28 @@ import { ConnectionState } from './zendo-connection.js';
  * again.
  */
 
-/** How long Claude Desktop is kept waiting while Zendo connects: it gives up on an extension at a minute. */
+/**
+ * How long Claude Desktop is kept waiting while Zendo connects, the person typing the code when the
+ * app has to pair: it gives up on an extension at a minute.
+ */
 export const CLAUDE_DESKTOP_START_WAIT_MS = 45 * 1000;
 
-/** How long other apps are kept waiting while Zendo connects: Claude Code gives up at 30 seconds. */
+/**
+ * How long other apps are kept waiting while Zendo connects, the person typing the code when the app
+ * has to pair: Claude Code gives up at 30 seconds.
+ */
 export const START_WAIT_MS = 25 * 1000;
 
 const JSON_RPC_METHOD_NOT_FOUND = -32601;
 
 /**
- * Connects to Zendo for a session that's starting, signing in if Zendo asks for it (`sign-in.js`
- * decides whether the browser opens). Resolves with whether it connected.
+ * Connects to Zendo for a session that's starting, pairing the app if it has to (`pairing.js`
+ * decides whether the code page opens). Resolves with whether it connected.
  */
 export const connectForSession = async ({ connection, waitMs = START_WAIT_MS }) => {
   let timer;
   await Promise.race([
-    connection.tryConnect({ canSignIn: true }),
+    connection.tryConnect({ canPair: true }),
     new Promise((resolve) => { timer = setTimeout(resolve, waitMs); }),
   ]);
   clearTimeout(timer);

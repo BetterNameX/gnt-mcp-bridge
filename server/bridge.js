@@ -3,13 +3,15 @@ import {
   CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError,
 } from '@modelcontextprotocol/sdk/types.js';
 
-import { describeNotConnected } from './messages.js';
+import { SessionRestartedError } from './encrypted-transport.js';
+import { describeConnectionRestarted, describeNotConnected } from './messages.js';
 import { ConnectionState, NotConnectedError } from './zendo-connection.js';
 
 /*
- * What Claude talks to, once Zendo is connected: Zendo's own tools and instructions, passed through
- * as they are. When Zendo goes during the session, a tool call connects it again, or says what the
- * person needs to do.
+ * What the AI app talks to, once Zendo is connected: Zendo's own tools and instructions, passed
+ * through as they are. When Zendo goes during the session, a tool call connects it again, pairing
+ * the app if it has to, or says what the person needs to do. A tool call Zendo's session ended under
+ * says it may not have run.
  */
 
 /** How long a call waits to connect before saying where things stand. */
@@ -17,9 +19,9 @@ const CONNECT_WAIT_MS = 10 * 1000;
 
 const answerWithText = (text) => ({ content: [{ type: 'text', text }], isError: true });
 
-/** Creates the server Claude talks to, with the instructions Zendo gave as it connected. */
+/** Creates the server the AI app `appName` talks to, with the instructions Zendo gave as it connected. */
 export const createBridge = ({
-  connection, version, address, instructions,
+  connection, version, address, appName, instructions,
 }) => {
   const server = new Server({ name: 'zendo', version }, { capabilities: { tools: {} }, instructions });
 
@@ -46,29 +48,37 @@ export const createBridge = ({
   });
 
   /**
-   * Connects, signing in if Zendo asks for it, and resolves once it has, or once the sign-in has
-   * started. While Zendo is asking the person to approve Claude, waits a little for them to.
+   * Connects, pairing the app if it has to, and resolves once it has, or once the code page has
+   * opened. While Zendo shows the code, waits a little for the person to type it.
    */
   const connectAndWait = async () => {
     if (connection.state === ConnectionState.Connected) return;
-    if (connection.state === ConnectionState.SigningIn) {
-      await waitUntil((state) => state !== ConnectionState.SigningIn, CONNECT_WAIT_MS);
+    if (connection.state === ConnectionState.Pairing) {
+      await waitUntil((state) => state !== ConnectionState.Pairing, CONNECT_WAIT_MS);
       return;
     }
     const stopWaiting = new AbortController();
     await Promise.race([
-      connection.tryConnect({ canSignIn: true }),
-      waitUntil((state) => state === ConnectionState.SigningIn, CONNECT_WAIT_MS, stopWaiting.signal),
+      connection.tryConnect({ canPair: true }),
+      waitUntil((state) => state === ConnectionState.Pairing, CONNECT_WAIT_MS, stopWaiting.signal),
     ]);
     stopWaiting.abort();
   };
+
+  const describeWhereThingsStand = (state) => describeNotConnected(state, {
+    address,
+    appName,
+    failure: connection.lastFailure,
+    pairingEnd: connection.pairingEnd,
+    retryAt: connection.pairingRetryAt,
+  });
 
   server.setRequestHandler(ListToolsRequestSchema, async (request) => {
     try {
       return await connection.listTools(request.params);
     } catch (error) {
       if (!(error instanceof NotConnectedError)) throw error;
-      throw new McpError(ErrorCode.InternalError, describeNotConnected(error.state, address, connection.lastFailure));
+      throw new McpError(ErrorCode.InternalError, describeWhereThingsStand(error.state));
     }
   });
 
@@ -77,8 +87,9 @@ export const createBridge = ({
     try {
       return await connection.callTool({ name: request.params.name, arguments: request.params.arguments });
     } catch (error) {
+      if (error instanceof SessionRestartedError) return answerWithText(describeConnectionRestarted());
       if (!(error instanceof NotConnectedError)) throw error;
-      return answerWithText(describeNotConnected(error.state, address, connection.lastFailure));
+      return answerWithText(describeWhereThingsStand(error.state));
     }
   });
 

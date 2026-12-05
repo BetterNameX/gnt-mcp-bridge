@@ -1,0 +1,62 @@
+{
+  "description": "Zendo MCP pairing and session test vectors, for mcp-pairing.md. Every \"random\" input is a fixed value: a 32-byte scalar is drawn as 32 random bytes read as a big-endian number. Hex is lower case. Ids, envelope nonces and ciphertexts are base64url without padding, as they travel.",
+  "code": {
+    "description": "randomBytes: the random bytes the phone drew, one at a time, in order; e7 (231) and f0 (240) are at or above 231 and drawn again. code: the code they make. typed: the code as a person might type it, which normalises to code.",
+    "randomBytes": "75abe739f0c91e56",
+    "code": "K7R4XM",
+    "typed": "k7r 4-xm"
+  },
+  "pairing": {
+    "description": "SPAKE2+ over the code. Scalars and keys in hex. suites: the suite ids the bridge offered on POST /pair, in its order of preference: 2 stands for a suite the phone doesn't take. suite: the one the phone chose, the first it takes. Each id is one byte in the transcript. w0, w1: from the code, 32 bytes big-endian. x: the bridge's (prover's) scalar. y: the phone's (verifier's) scalar. pA, pB: the shares, 65-byte uncompressed points. Z, V: the shared points, 65-byte uncompressed. transcript: TT before it is hashed, suites and suite included. Ke, KcA, KcB: the shared key and the prover's and verifier's confirmation keys. confirmV: HMAC-SHA256(KcB, pA). confirmP: HMAC-SHA256(KcA, pB). pairingKey: from Ke.",
+    "suites": [2, 1],
+    "suite": 1,
+    "w0": "f897969fb59d58a55241482a226c314eba16844c5b0cce1b6a4f6d932abfb08d",
+    "w1": "caa7437a896a3bca983f9c1d65a1aabc7428e025db7d826dc8618f2cad698cd6",
+    "x": "0d0e336b392be588a25a947353ad68da9fcc4aa045f0b84b23fc489904c5655e",
+    "y": "3f838f2f8bb0efa35965074a86d692b516917f54aaea3d89ede2a967daa366f5",
+    "pA": "049bddf2304077bf565c7f5402bd5eebad83be1cef6863951ead54f3c290bbb502b64efb5479aeb00ed5b594f96778ee29e7de44e43b5ec2e7ff62c9778d0d6541",
+    "pB": "04817d7389aaed5144e8c403daeb5601efe3b2ef51672fd79cb9773dd735ffc0e09f972dcbe6647bf6c0faa7a033fef8fd1358fae8bfa372c06e4564d52d7a3536",
+    "Z": "040afe616f2a4f2320ee9e4ca801a94cc961ebafc7809db3ac0db5adbb0af71171dcb0dbb7e21a9283b93df550f5f3cf380683d1cc659f3f86f837eec90472b170",
+    "V": "043f1a9409c547d2cad9cfa100895dccd5173d6866c15db7610b670fbaaf78fb931d1209cb3f4cb60119fb4458a74bff0b2cb7715400dfc99773e027fec7fd2222",
+    "transcript": "00000000000000147a656e646f2d6d63702d70616972696e672d7631000000000000000000000000000000000000000000000041049bddf2304077bf565c7f5402bd5eebad83be1cef6863951ead54f3c290bbb502b64efb5479aeb00ed5b594f96778ee29e7de44e43b5ec2e7ff62c9778d0d6541000000000000004104817d7389aaed5144e8c403daeb5601efe3b2ef51672fd79cb9773dd735ffc0e09f972dcbe6647bf6c0faa7a033fef8fd1358fae8bfa372c06e4564d52d7a35360000000000000041040afe616f2a4f2320ee9e4ca801a94cc961ebafc7809db3ac0db5adbb0af71171dcb0dbb7e21a9283b93df550f5f3cf380683d1cc659f3f86f837eec90472b1700000000000000041043f1a9409c547d2cad9cfa100895dccd5173d6866c15db7610b670fbaaf78fb931d1209cb3f4cb60119fb4458a74bff0b2cb7715400dfc99773e027fec7fd22220000000000000020f897969fb59d58a55241482a226c314eba16844c5b0cce1b6a4f6d932abfb08d00000000000000020201000000000000000101",
+    "Ke": "8440db9740c1e2a7185ab3db45c59bae39c73b26cc0482982c4a324b2fe5198d",
+    "KcA": "7c0d9971100d8d80d244c784e10191783f25dca84b4db93e919f6380845817e8",
+    "KcB": "2b05d04e88d84704ba135cd3064f854bd382a7af6a4a2e9ec0069e9cd7f11102",
+    "confirmV": "01cc41e9589f39542c137e70436241fc0fa4a62a2a1bb6784cef26c4d8407374",
+    "confirmP": "fcf3706ee9c553401435214f6ba1be25fa9c0afa5a3356bb523d6b599f22abad",
+    "pairingKey": "45d1cbc20513fb13ed0ec47f2c3b99ca95da6f7398c03dc252f1c965873ca419"
+  },
+  "session": {
+    "description": "A session for the pairing above, under its pairingKey. clientId, sessionId: base64url. suites: the suite ids the bridge offered on POST /session, in its order of preference. suite: the one the phone answered, the suite the app paired under. Each id is one byte in the transcript. The rest in hex. eAScalar: the bridge's ephemeral scalar. eBScalar: the phone's. nonce: the bridge's 16-byte session nonce. eA, eB: the ephemeral shares, 65-byte uncompressed points. z: the x-coordinate of the ECDH result. transcript: the bytes th is the SHA-256 of, suites and suite included. kClient, kServer, kConfirm: the session's keys. confirm: the phone's confirmation, HMAC-SHA256(kConfirm, \"zendo-mcp-session-server\" || th).",
+    "clientId": "mJolfmTNNh06kMFX0lvF7Q",
+    "sessionId": "l6VK-S9i_Rw4-rEBm5GKtA",
+    "suites": [2, 1],
+    "suite": 1,
+    "eAScalar": "d95ea90a8b9a776a11a1da918ad6f8628e198c213e6facd32e06a90fcdd4d544",
+    "eBScalar": "1c9d1c6235a5f0c3914a2cd4c318c57453129ea74a1a92c8ef471d768a470355",
+    "nonce": "a203f1f4226e82949815e17e0f737bc9",
+    "eA": "04cafd8f8b9a461e7c7cbdcbd1c5b22c13b990fa40abae392395332d00edb61eaf6c9cb62643f18a9e47d1268a74e6a0386d16b089aada4981a4ff19ce53fc553e",
+    "eB": "04bfc302264d65036dc7d4aaec940dcfd61049f9fbd0804f3e4d57055cd2361005d676991ea74f796fb3cc4075df5d2ed05e5a2b1ba1833c0c62fe52902ebdf346",
+    "z": "e452c2a94155772345195ead04b0d531ba00a493507d628034461ef63fd250af",
+    "transcript": "000000147a656e646f2d6d63702d73657373696f6e2d7631000000166d4a6f6c666d544e4e6830366b4d4658306c764637510000004104cafd8f8b9a461e7c7cbdcbd1c5b22c13b990fa40abae392395332d00edb61eaf6c9cb62643f18a9e47d1268a74e6a0386d16b089aada4981a4ff19ce53fc553e0000004104bfc302264d65036dc7d4aaec940dcfd61049f9fbd0804f3e4d57055cd2361005d676991ea74f796fb3cc4075df5d2ed05e5a2b1ba1833c0c62fe52902ebdf34600000010a203f1f4226e82949815e17e0f737bc90000000202010000000101",
+    "th": "d0f265a3a11f7a3b701a466c0dbb54f35396c06f25ff22b56d93e62fd5ddeebc",
+    "kClient": "09f8796904cc129ae13e0cdc2122c48662a9c8350124d8b6a18794156e2be5e9",
+    "kServer": "9246c717eb9261e7f2eede08256799027c287ec758edb1c887cfc6dfd3d19508",
+    "kConfirm": "58bd2088b0459ad15ef7afbb6cad15ba0d693df559ca73d4e9f6816eb539d7e8",
+    "confirm": "d797922cae77199075704dc1de1ff419834fcb6af263db0a8e6ec0e7443273cf"
+  },
+  "request": {
+    "description": "The bridge's first request in the session above, under kClient. plaintext: the JSON-RPC message. additionalData: the AES-256-GCM additional data, as UTF-8. nonce: the 12-byte nonce, base64url. data: the ciphertext followed by its 16-byte tag, base64url. nonce and data are the body of POST /mcp.",
+    "plaintext": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}",
+    "additionalData": "zendo-mcp-request-v1 l6VK-S9i_Rw4-rEBm5GKtA",
+    "nonce": "K5IwhVVB11Na797X",
+    "data": "f9DVYeAcFFhM4ZdCAYpIOGwLPF9PFPeDLFZ8xFQuPuXW-mEqySl2t-_JdEuDZ9ghHLtnqMgb-JpOOgx3SwbnAcIAKMDiH5O0go0"
+  },
+  "response": {
+    "description": "The phone's answer to the request above, under kServer, in the same shape. plaintext: the JSON array of JSON-RPC messages. additionalData names the request's nonce as the request's body had it.",
+    "plaintext": "[{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"tools\":[]}}]",
+    "additionalData": "zendo-mcp-response-v1 l6VK-S9i_Rw4-rEBm5GKtA K5IwhVVB11Na797X",
+    "nonce": "r9MquH6MfKDxCXZV",
+    "data": "Vbymu7z8gOUifM7ih2ftKwjw7iNsjVbQYuVAgLVvn6i5jRyp-TjaCVquCpsacsdLXcsQYD5_zZFgW2Egg9A-CQ"
+  }
+}
