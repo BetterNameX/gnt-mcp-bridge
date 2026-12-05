@@ -35,7 +35,7 @@
     "zendo_address": {
       "type": "string",
       "title": "Zendo address",
-      "description": "The address Zendo shows in Settings > MCP Server once the server is on, such as 192.168.1.20. Add a port only if it isn't 9364, such as 192.168.1.20:9365.",
+      "description": "The address as Zendo shows it in Settings > MCP Server once the server is on, such as 192.168.1.20.",
       "required": true
     }
   },

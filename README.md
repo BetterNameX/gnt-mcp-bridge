@@ -14,9 +14,7 @@ It comes two ways:
 
 1. Open Zendo on a phone or tablet on the same network as this computer.
 2. Go to **Settings > MCP Server** and turn it on. Keep Zendo open while you use your AI app.
-3. Note the address it shows, such as `192.168.1.20`. Zendo's MCP server is on port 9364: add a port
-   only when it's reached on another, such as `192.168.1.20:9365`. A full address, such as
-   `http://192.168.1.20:9364/mcp`, works too.
+3. Note the address it shows, such as `192.168.1.20`, and use it as Zendo shows it.
 
 ## Claude Desktop
 
