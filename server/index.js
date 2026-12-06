@@ -9,7 +9,7 @@ import open from 'open';
 import { readZendoAddress } from './address.js';
 import { readAppName, readAppVersion, toFolderName } from './ai-app.js';
 import { createBridge } from './bridge.js';
-import { describeStartFailure } from './messages.js';
+import { describeStartFailure, describeUnnamedApp } from './messages.js';
 import { createPairing } from './pairing.js';
 import { createPairingStore } from './pairing-store.js';
 import {
@@ -62,10 +62,17 @@ const shutDown = (code) => {
 process.stdin.once('end', () => shutDown(0));
 process.stdin.once('close', () => shutDown(0));
 
-/** Connects to Zendo for the app that has started the session, paired as that app. */
+/**
+ * Connects to Zendo for the app that has started the session, paired as that app. An app with no name
+ * isn't paired, so it stops, saying how to give it one.
+ */
 const prepareSession = async (initialize) => {
   const clientInfo = initialize.params?.clientInfo;
-  const appName = readAppName({ isClaudeDesktopExtension, clientInfo });
+  const appName = readAppName({ isClaudeDesktopExtension, configuredName: process.env.ZENDO_APP_NAME, clientInfo });
+  if (appName === undefined) {
+    log(describeUnnamedApp());
+    shutDown(1);
+  }
   const appVersion = readAppVersion({ isClaudeDesktopExtension, clientInfo });
   // Tests set their own folder, as they run beside the copies the AI apps run.
   const stateDir = process.env.ZENDO_STATE_DIR ?? path.join(os.homedir(), '.zendo', toFolderName(appName));

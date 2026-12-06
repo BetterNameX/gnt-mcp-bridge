@@ -27,6 +27,7 @@ import {
   encryptResponse,
   isSuiteId,
   openSession,
+  writeProverIdentity,
 } from '../server/pairing-crypto.js';
 import {
   createRandomId, fromBase64Url, fromHex, isRandomId, secureRandomBytes, toBase64Url, toHex,
@@ -36,6 +37,9 @@ const vectors = JSON.parse(fs.readFileSync(new URL('./fixtures/mcp-pairing-vecto
 
 /** The bridge offering suite 1, and the phone choosing it. */
 const SUITE_CHOICE = { offeredSuites: [1], suite: 1 };
+
+/** The pairing request both ends bind, as the bridge sent it and the phone received it. */
+const IDENTITY = { pairingId: 'n2xQd8bW1yRk0pTfVz3sAg', appName: 'Claude Code', appVersion: '2.1.3' };
 
 const readHex = (text) => {
   const bytes = fromHex(text);
@@ -72,9 +76,15 @@ const readVectorSessionKeys = () => ({
  * Pairs a bridge and a phone that both have `code`, each told the suites it was, and gives both ends'
  * pairing keys: the bridge's `undefined` when the phone's confirmation doesn't check.
  */
-const pair = (code, { bridgeSuites = SUITE_CHOICE, phoneSuites = SUITE_CHOICE } = {}) => {
-  const prover = createPairingProver({ code, ...bridgeSuites, randomBytes: secureRandomBytes });
-  const verifier = createPairingVerifier({ code, ...phoneSuites, randomBytes: secureRandomBytes });
+const pair = (code, {
+  bridgeSuites = SUITE_CHOICE, phoneSuites = SUITE_CHOICE, bridgeIdentity = IDENTITY, phoneIdentity = IDENTITY,
+} = {}) => {
+  const prover = createPairingProver({
+    code, identity: bridgeIdentity, ...bridgeSuites, randomBytes: secureRandomBytes,
+  });
+  const verifier = createPairingVerifier({
+    code, identity: phoneIdentity, ...phoneSuites, randomBytes: secureRandomBytes,
+  });
   const answer = verifier.answerShare(prover.share);
   assert.ok(answer);
   const result = prover.finish(answer);
@@ -198,6 +208,11 @@ describe('hex and base64url', () => {
 
 describe('pairing, against the vectors', () => {
   const { pairing } = vectors;
+  const vectorIdentity = { pairingId: pairing.pairingId, appName: pairing.appName, appVersion: pairing.appVersion };
+
+  it('writes the prover\'s identity from the request\'s id and the app\'s name and version', () => {
+    assert.equal(toHex(writeProverIdentity(vectorIdentity)), pairing.proverIdentity);
+  });
 
   it('derives w0 and w1 from the code', () => {
     const { w0, w1 } = deriveW0AndW1(vectors.code.code);
@@ -207,6 +222,7 @@ describe('pairing, against the vectors', () => {
 
   it('builds the transcript and derives Ke, KcA, KcB and the pairing key from the shares, Z and V', () => {
     const keys = deriveSpake2PlusKeys({
+      proverIdentity: readHex(pairing.proverIdentity),
       pA: readHex(pairing.pA),
       pB: readHex(pairing.pB),
       Z: readHex(pairing.Z),
@@ -225,11 +241,13 @@ describe('pairing, against the vectors', () => {
   it('runs the exchange to the same shares, confirmations and pairing key', () => {
     const { code } = vectors.code;
     const suiteChoice = { offeredSuites: pairing.suites, suite: pairing.suite };
-    const prover = createPairingProver({ code, ...suiteChoice, randomBytes: createFixedRandomBytes(readHex(pairing.x)) });
+    const prover = createPairingProver({
+      code, identity: vectorIdentity, ...suiteChoice, randomBytes: createFixedRandomBytes(readHex(pairing.x)),
+    });
     assert.equal(prover.share, pairing.pA);
 
     const verifier = createPairingVerifier({
-      code, ...suiteChoice, randomBytes: createFixedRandomBytes(readHex(pairing.y)),
+      code, identity: vectorIdentity, ...suiteChoice, randomBytes: createFixedRandomBytes(readHex(pairing.y)),
     });
     const answer = verifier.answerShare(pairing.pA);
     assert.deepEqual(answer, { share: pairing.pB, confirm: pairing.confirmV });
@@ -251,44 +269,44 @@ describe('pairing', () => {
   });
 
   it('fails the phone\'s confirmation on the bridge when the code is wrong', () => {
-    const prover = createPairingProver({ code: 'K7R4XN', ...SUITE_CHOICE, randomBytes: secureRandomBytes });
-    const verifier = createPairingVerifier({ code: 'K7R4XM', ...SUITE_CHOICE, randomBytes: secureRandomBytes });
+    const prover = createPairingProver({ code: 'K7R4XN', identity: IDENTITY, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
+    const verifier = createPairingVerifier({ code: 'K7R4XM', identity: IDENTITY, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
     const answer = verifier.answerShare(prover.share);
     assert.ok(answer);
     assert.equal(prover.finish(answer), undefined);
   });
 
   it('fails a confirmation on the phone that comes from an exchange with a wrong code', () => {
-    const wrongProver = createPairingProver({ code: 'K7R4XN', ...SUITE_CHOICE, randomBytes: secureRandomBytes });
-    const wrongVerifier = createPairingVerifier({ code: 'K7R4XN', ...SUITE_CHOICE, randomBytes: secureRandomBytes });
+    const wrongProver = createPairingProver({ code: 'K7R4XN', identity: IDENTITY, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
+    const wrongVerifier = createPairingVerifier({ code: 'K7R4XN', identity: IDENTITY, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
     const wrongAnswer = wrongVerifier.answerShare(wrongProver.share);
     assert.ok(wrongAnswer);
     const wrongResult = wrongProver.finish(wrongAnswer);
     assert.ok(wrongResult);
 
-    const verifier = createPairingVerifier({ code: 'K7R4XM', ...SUITE_CHOICE, randomBytes: secureRandomBytes });
+    const verifier = createPairingVerifier({ code: 'K7R4XM', identity: IDENTITY, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
     assert.ok(verifier.answerShare(wrongProver.share));
     assert.equal(verifier.checkConfirmation(wrongResult.confirm), undefined);
   });
 
   it('checks a confirmation against the latest share only', () => {
     const code = 'K7R4XM';
-    const verifier = createPairingVerifier({ code, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
-    const firstProver = createPairingProver({ code, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
+    const verifier = createPairingVerifier({ code, identity: IDENTITY, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
+    const firstProver = createPairingProver({ code, identity: IDENTITY, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
     const firstAnswer = verifier.answerShare(firstProver.share);
     assert.ok(firstAnswer);
     const firstResult = firstProver.finish(firstAnswer);
     assert.ok(firstResult);
 
-    const secondProver = createPairingProver({ code, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
+    const secondProver = createPairingProver({ code, identity: IDENTITY, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
     assert.ok(verifier.answerShare(secondProver.share));
     assert.equal(verifier.checkConfirmation(firstResult.confirm), undefined);
   });
 
   it('checks each exchange once, so the right confirmation after a wrong one fails', () => {
     const code = 'K7R4XM';
-    const verifier = createPairingVerifier({ code, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
-    const prover = createPairingProver({ code, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
+    const verifier = createPairingVerifier({ code, identity: IDENTITY, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
+    const prover = createPairingProver({ code, identity: IDENTITY, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
     const answer = verifier.answerShare(prover.share);
     assert.ok(answer);
     const result = prover.finish(answer);
@@ -299,7 +317,7 @@ describe('pairing', () => {
   });
 
   it('refuses a share that isn\'t an uncompressed point on the curve', () => {
-    const verifier = createPairingVerifier({ code: 'K7R4XM', ...SUITE_CHOICE, randomBytes: secureRandomBytes });
+    const verifier = createPairingVerifier({ code: 'K7R4XM', identity: IDENTITY, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
     const point = p256.Point.fromHex(vectors.pairing.pA);
     assert.equal(verifier.answerShare(toHex(point.toBytes(true))), undefined);
     assert.equal(verifier.answerShare(`04${'00'.repeat(64)}`), undefined);
@@ -312,20 +330,20 @@ describe('pairing', () => {
     // RFC 9382's M for P-256.
     const M = p256.Point.fromHex('02886e2f97ace46e55ba9dd7242579f2993b64e16ef3dcab95afd497333d8fa12f');
     const { w0 } = deriveW0AndW1('K7R4XM');
-    const verifier = createPairingVerifier({ code: 'K7R4XM', ...SUITE_CHOICE, randomBytes: secureRandomBytes });
+    const verifier = createPairingVerifier({ code: 'K7R4XM', identity: IDENTITY, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
     assert.equal(verifier.answerShare(toHex(M.multiply(w0).toBytes(false))), undefined);
   });
 
   it('refuses an answer on the bridge that isn\'t a share and a confirmation', () => {
-    const prover = createPairingProver({ code: 'K7R4XM', ...SUITE_CHOICE, randomBytes: secureRandomBytes });
+    const prover = createPairingProver({ code: 'K7R4XM', identity: IDENTITY, ...SUITE_CHOICE, randomBytes: secureRandomBytes });
     assert.equal(prover.finish({ share: vectors.pairing.pB }), undefined);
     assert.equal(prover.finish({ share: 'not hex', confirm: vectors.pairing.confirmV }), undefined);
     assert.equal(prover.finish(undefined), undefined);
   });
 
   it('refuses to start from anything but a valid code', () => {
-    assert.throws(() => createPairingProver({ code: 'k7r4xm', ...SUITE_CHOICE, randomBytes: secureRandomBytes }));
-    assert.throws(() => createPairingVerifier({ code: 'K7R 4XM', ...SUITE_CHOICE, randomBytes: secureRandomBytes }));
+    assert.throws(() => createPairingProver({ code: 'k7r4xm', identity: IDENTITY, ...SUITE_CHOICE, randomBytes: secureRandomBytes }));
+    assert.throws(() => createPairingVerifier({ code: 'K7R 4XM', identity: IDENTITY, ...SUITE_CHOICE, randomBytes: secureRandomBytes }));
   });
 
   it('pairs under any suites offered, as long as both ends were told the same', () => {
@@ -349,8 +367,28 @@ describe('pairing', () => {
     });
   });
 
+  it('fails the phone\'s confirmation on the bridge when the ends disagree on the request or the app', () => {
+    const changed = [
+      { ...IDENTITY, pairingId: 'AAAAAAAAAAAAAAAAAAAAAA' },
+      { ...IDENTITY, appName: 'Cursor' },
+      { ...IDENTITY, appName: 'Claude  Code' },
+      { ...IDENTITY, appVersion: '2.1.4' },
+      { ...IDENTITY, appVersion: undefined },
+    ];
+    changed.forEach((phoneIdentity) => {
+      const { bridgePairingKey } = pair('K7R4XM', { phoneIdentity });
+      assert.equal(bridgePairingKey, undefined, JSON.stringify(phoneIdentity));
+    });
+  });
+
+  it('writes each part of the prover\'s identity as its UTF-8 length in 4 bytes, then its UTF-8 bytes', () => {
+    const identity = writeProverIdentity({ pairingId: 'a', appName: 'Café', appVersion: undefined });
+    assert.equal(toHex(identity), ['00000001', '61', '00000005', '436166c3a9', '00000000'].join(''));
+  });
+
   it('builds the transcript with each suite id as one byte, and refuses an id that isn\'t 1 to 255', () => {
     const points = {
+      proverIdentity: writeProverIdentity(IDENTITY),
       pA: readHex(vectors.pairing.pA),
       pB: readHex(vectors.pairing.pB),
       Z: readHex(vectors.pairing.Z),

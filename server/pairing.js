@@ -100,11 +100,19 @@ export const createPairing = ({
     Array.isArray(suites) && suites.every(isSuiteId) && suites.includes(suite) && isOfferedSuite(suite)
   );
 
-  /** The pairing request kept in the store, unless it has run out of time or its suites can't be used. */
+  /** Whether a kept request has the app's name and version as they were sent, which the pairing binds. */
+  const hasSentApp = ({ app: sentApp }) => (
+    typeof sentApp?.name === 'string' && (sentApp.version === undefined || typeof sentApp.version === 'string')
+  );
+
+  /**
+   * The pairing request kept in the store, unless it has run out of time, its suites can't be used, or
+   * it doesn't say what was sent.
+   */
   const readOpenRequest = () => {
     const { pairingRequest } = store.read();
     const isOpen = isRandomId(pairingRequest?.pairingId) && now() < pairingRequest.expiresAt;
-    return isOpen && hasUsableSuites(pairingRequest) ? pairingRequest : undefined;
+    return isOpen && hasUsableSuites(pairingRequest) && hasSentApp(pairingRequest) ? pairingRequest : undefined;
   };
 
   /** Whether the person denied the app in the last 10 minutes. */
@@ -139,10 +147,12 @@ export const createPairing = ({
    */
   const requestPairing = async (signal) => {
     const suites = [...OFFERED_SUITES];
+    // Kept with the request: the pairing binds the name and version exactly as they were sent.
+    const sentApp = { name: app.name, version: app.version };
     const answer = await post({
       target,
       path: '/pair',
-      body: { app: { name: app.name, version: app.version }, suites },
+      body: { app: sentApp, suites },
       signal,
       answerTimeoutMs: ANSWER_TIMEOUT_MS,
     });
@@ -157,7 +167,7 @@ export const createPairing = ({
 
     const seconds = Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : DEFAULT_REQUEST_SECONDS;
     const request = {
-      pairingId, suites, suite, expiresAt: now() + seconds * 1000, triesUsed: 0,
+      pairingId, app: sentApp, suites, suite, expiresAt: now() + seconds * 1000, triesUsed: 0,
     };
     store.update({ pairingRequest: request, deniedAt: undefined });
     return request;
@@ -199,7 +209,11 @@ export const createPairing = ({
     const postStep = (step, body) => postToRequest(request, step, body, signal);
 
     const createProver = (code) => createPairingProver({
-      code, offeredSuites: request.suites, suite: request.suite, randomBytes,
+      code,
+      identity: { pairingId: request.pairingId, appName: request.app.name, appVersion: request.app.version },
+      offeredSuites: request.suites,
+      suite: request.suite,
+      randomBytes,
     });
 
     function finish(settle) {

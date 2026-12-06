@@ -26,9 +26,6 @@ const LOCK_CLAIM_MS = 10 * 1000;
 
 const PAIRING_KEY_BYTES = 32;
 
-/** What the bridge kept before it paired: removed when the store is made. */
-const SIGN_IN_FILES = ['sign-in.json', 'sign-in.lock'];
-
 const isProcessRunning = (pid) => {
   if (!Number.isInteger(pid) || pid <= 0) return false;
   try {
@@ -58,8 +55,6 @@ export const createPairingStore = (dir, { now = Date.now, files = fs } = {}) => 
   const owner = createRandomId(secureRandomBytes);
   // The lock this copy wrote, as its text, while it holds it.
   let heldLock;
-
-  SIGN_IN_FILES.forEach((name) => files.rmSync(path.join(dir, name), { force: true }));
 
   const ensureDir = () => files.mkdirSync(dir, { recursive: true, mode: 0o700 });
 

@@ -10,8 +10,9 @@ import { OFFERED_SUITES, isOfferedSuite } from './suites.js';
 /*
  * The MCP SDK's transport to Zendo's MCP server, over an encrypted session: `POST /session` opens
  * it with the app's client id and pairing key, offering the bridge's suites, and Zendo answers with
- * the one the app paired under; `POST /mcp` carries each JSON-RPC message encrypted, and brings back
- * Zendo's answers to it.
+ * the one the app paired under, and when the session ends; `POST /mcp` carries each JSON-RPC message
+ * encrypted, and brings back Zendo's answers to it. A message is never sent on a session about to
+ * end: a new one takes its place first.
  */
 
 /**
@@ -50,6 +51,12 @@ const SESSION_ANSWER_TIMEOUT_MS = 15 * 1000;
 /** The header that names the session on `POST /mcp`. */
 const SESSION_HEADER = 'x-zendo-session';
 
+/**
+ * How long before a session ends, by its age or by time without a request, the bridge opens a new one
+ * in its place.
+ */
+const SESSION_END_MARGIN_MS = 60 * 1000;
+
 /** The requests sent again in a new session when Zendo has ended the one they were sent in. */
 const REPEATABLE_METHODS = new Set([
   'initialize', 'ping', 'tools/list', 'resources/list', 'resources/templates/list', 'prompts/list',
@@ -68,6 +75,9 @@ const hasSessionEnded = (answer) => (
   isAnswer(answer, 401, 'unknown session') || isAnswer(answer, 401, 'unknown client')
 );
 
+/** Reads a limit from Zendo's answer to `POST /session`: `undefined`, not checked, unless it's a positive number. */
+const readLimit = (value) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined);
+
 /** Reads the JSON-RPC messages in a decrypted answer: a JSON array of them. `undefined` when it isn't one. */
 const readMessages = (plaintext) => {
   let parsed;
@@ -83,17 +93,21 @@ const readMessages = (plaintext) => {
 
 /**
  * Creates the transport to the Zendo device at `target` (`{ host, port }`), for the app paired as
- * `pairing` (`{ clientId, pairingKey }`). `start` opens the session. When Zendo has ended it, `send`
- * opens a new one and sends the message once more if it's a notification or a request in
- * `REPEATABLE_METHODS`; any other request rejects with `SessionRestartedError`, and the next one
- * opens a new session. Rejects with `UnknownClientError` when Zendo doesn't know the app.
+ * `pairing` (`{ clientId, pairingKey }`). `start` opens the session. Before each message, `send`
+ * opens a new session in place of one about to end: within `SESSION_END_MARGIN_MS` of its
+ * `expiresIn` or its `idleTimeout`, or once it has carried `maxRequests` messages. When Zendo has
+ * ended it all the same, `send` opens a new one and sends the message once more if it's a
+ * notification or a request in `REPEATABLE_METHODS`; any other request rejects with
+ * `SessionRestartedError`, and the next one opens a new session. Rejects with `UnknownClientError`
+ * when Zendo doesn't know the app.
  */
 export const createEncryptedTransport = ({
-  target, pairing, randomBytes = secureRandomBytes, post = postJson,
+  target, pairing, randomBytes = secureRandomBytes, post = postJson, now = Date.now,
 }) => {
   const { clientId, pairingKey } = pairing;
   const inFlight = new AbortController();
-  // The session in use, `{ id, keys }`, as a promise while it opens.
+  // The session in use, as a promise while it opens: `{ id, keys, limits }`, and `openedAt`,
+  // `lastSentAt` and `sentCount`, from what this transport has sent on it.
   let session;
   let isClosed = false;
 
@@ -102,6 +116,8 @@ export const createEncryptedTransport = ({
     const opening = openSession({
       clientId, pairingKey, offeredSuites: suites, randomBytes,
     });
+    // Zendo's clocks start once the request reaches it, so the bridge's start a little before.
+    const openedAt = now();
     const answer = await post({
       target,
       path: '/session',
@@ -117,7 +133,18 @@ export const createEncryptedTransport = ({
     if (!isOfferedSuite(answer.body.suite)) throw new DeviceError(answer.status, 'no suite the bridge offered');
     const keys = opening.finish(answer.body);
     if (!keys) throw new SessionNotConfirmedError();
-    return { id: answer.body.sessionId, keys };
+    return {
+      id: answer.body.sessionId,
+      keys,
+      limits: {
+        expiresIn: readLimit(answer.body.expiresIn),
+        idleTimeout: readLimit(answer.body.idleTimeout),
+        maxRequests: readLimit(answer.body.maxRequests),
+      },
+      openedAt,
+      lastSentAt: openedAt,
+      sentCount: 0,
+    };
   };
 
   const startSession = () => {
@@ -139,8 +166,49 @@ export const createEncryptedTransport = ({
     if (session === ended) session = undefined;
   };
 
-  const postMessage = async (sessionPromise, message) => {
-    const { id, keys } = await sessionPromise;
+  /** Whether Zendo ends `opened` within `SESSION_END_MARGIN_MS`, or at the next message. */
+  const isEnding = ({
+    limits, openedAt, lastSentAt, sentCount,
+  }) => {
+    const at = now();
+    const { expiresIn, idleTimeout, maxRequests } = limits;
+    if (expiresIn !== undefined && at >= openedAt + expiresIn * 1000 - SESSION_END_MARGIN_MS) return true;
+    if (idleTimeout !== undefined && at >= lastSentAt + idleTimeout * 1000 - SESSION_END_MARGIN_MS) return true;
+    return maxRequests !== undefined && sentCount >= maxRequests;
+  };
+
+  /** Counts a message as sent on `opened`, now. */
+  const countSent = (opened) => {
+    Object.assign(opened, { lastSentAt: now(), sentCount: opened.sentCount + 1 });
+  };
+
+  /**
+   * Gives the session to send a message on, `{ opening, opened }`, with the message counted on it:
+   * the one in use, or a new one in its place when it's about to end. The check and the count run
+   * with no wait between them, so messages sent at once see each other's counts, and open one new
+   * session between them.
+   */
+  const takeSession = async () => {
+    let opening = readSession();
+    let opened = await opening;
+    if (isEnding(opened)) {
+      opening = replaceSession(opening);
+      opened = await opening;
+    }
+    countSent(opened);
+    return { opening, opened };
+  };
+
+  /** Gives a new session in place of `ended`, as `takeSession` does, for a message Zendo answered by ending it. */
+  const takeReplacement = async (ended) => {
+    const opening = replaceSession(ended);
+    const opened = await opening;
+    countSent(opened);
+    return { opening, opened };
+  };
+
+  const postMessage = async ({ opened }, message) => {
+    const { id, keys } = opened;
     const envelope = encryptRequest({
       keys, sessionId: id, plaintext: JSON.stringify(message), randomBytes,
     });
@@ -158,14 +226,14 @@ export const createEncryptedTransport = ({
     },
     send: async (message) => {
       if (isClosed) throw new Error('The connection to Zendo is closed');
-      const used = readSession();
+      const used = await takeSession();
       let sent = await postMessage(used, message);
       if (hasSessionEnded(sent.answer)) {
         if (!isRepeatable(message)) {
-          dropSession(used);
+          dropSession(used.opening);
           throw new SessionRestartedError();
         }
-        sent = await postMessage(replaceSession(used), message);
+        sent = await postMessage(await takeReplacement(used.opening), message);
       }
 
       const { answer } = sent;

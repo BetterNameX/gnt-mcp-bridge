@@ -12,10 +12,16 @@ works too). The MCP server and its pairing live in the Zendo app
 (elderflower-app, `docs/mcp-server.md`); the pairing and session protocol is elderflower-app's
 `docs/architecture-decisions/mcp-pairing.md`.
 
-- Each AI app pairs on its own, under the name and version it gives as it connects, cleaned as Zendo
-  cleans them (50 UTF-16 code units at most), or "Claude Desktop" for the extension
-  (`server/ai-app.js`), in its own folder in `~/.zendo` (`pairing.json`, `server/pairing-store.js`).
-  Keep the extension's `~/.zendo/claude-desktop`: moving it makes everyone pair Claude again.
+- Each AI app pairs on its own (`server/ai-app.js`), under its name: "Claude Desktop" for the
+  extension, otherwise `ZENDO_APP_NAME`, otherwise the name it gives as it connects (`clientInfo`), all
+  cleaned as Zendo cleans them (50 UTF-16 code units at most), with the version it gives. With no name,
+  the bridge neither pairs nor connects: it stops, saying to set `ZENDO_APP_NAME`
+  (`describeUnnamedApp` in `server/messages.js`).
+- An app's pairing is in `~/.zendo/<folder>/pairing.json` (`server/pairing-store.js`), the folder
+  named by `toFolderName` from the exact name sent to Zendo: a slug of it, or `app`, then a hyphen and
+  the first 16 hex characters of its SHA-256 as UTF-8, such as `claude-desktop-6a7fb1177a81f4cf`.
+  Changing how names are cleaned or folders named moves the folders, and every app pairs again.
+  `ZENDO_STATE_DIR` sets the folder instead, for the tests.
 - Pairing: `POST /pair` makes Zendo ask the person on the phone or tablet, and show a code once they
   tap Pair; the bridge opens its code page (`server/code-page.js`, on 127.0.0.1, on a port the system
   picks) with `open`. The page is a plain form that posts the field `code` back to its own address.
@@ -33,8 +39,13 @@ works too). The MCP server and its pairing live in the Zendo app
 - `server/device-http.js` reports the reasons Zendo gives in its own words, and only those it knows:
   any other answer is `unexpected answer (HTTP <status>)`. An answer over 4 MiB is an error. Messages,
   the code page and the logs never quote the device's text.
-- Sessions (`server/encrypted-transport.js`): when `/mcp` answers `unknown session` or
-  `unknown client`, a notification or a request in `REPEATABLE_METHODS` is sent again in a new session.
+- Sessions (`server/encrypted-transport.js`): `POST /session` answers with `expiresIn` and
+  `idleTimeout`, in seconds, and `maxRequests`. Before each message, the bridge opens a new session in
+  place of one within 60 s of `expiresIn` since it opened, or of `idleTimeout` since its last message,
+  or that has carried `maxRequests` messages, failed ones included, so it never sends on a session
+  Zendo has ended. A field that's missing or not a positive number isn't checked. Messages sent at once
+  open one new session between them. If `/mcp` answers `unknown session` or `unknown client` all the
+  same, a notification or a request in `REPEATABLE_METHODS` is sent again in a new session.
   Any other request, `tools/call` above all, rejects with `SessionRestartedError`, which the bridge
   answers as a tool result saying it may not have run; the next request opens a new session. Only
   `POST /session` says Zendo doesn't know the app, and the old pairing stays in `pairing.json` until a

@@ -52,6 +52,11 @@ export const describeNotConnected = (state, {
   }
 };
 
+/** Says why the bridge doesn't start for an AI app that gives no name, and how to give it one, for the person. */
+export const describeUnnamedApp = () => 'This AI app doesn\'t give its name, so it can\'t pair with Zendo. Set '
+  + 'ZENDO_APP_NAME in its MCP config to give it one, such as "env": { "ZENDO_APP_NAME": "My AI app" }. Then '
+  + 'connect to Zendo again from your AI app.';
+
 /** Tells the person how to connect again, for the start failure. */
 const describeConnectingAgain = (isClaudeDesktopExtension) => (isClaudeDesktopExtension
   ? 'turn the Zendo extension off and on in Claude\'s Settings > Extensions'

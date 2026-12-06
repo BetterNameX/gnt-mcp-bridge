@@ -22,6 +22,21 @@ export const ZENDO_INSTRUCTIONS = 'Call get_property first.';
 
 const MAX_TRIES = 3;
 
+/** The limits the device gives each session unless a test sets others: `expiresIn` and `idleTimeout` in seconds. */
+export const SESSION_LIMITS = Object.freeze({ expiresIn: 24 * 60 * 60, idleTimeout: 12 * 60 * 60, maxRequests: 10000 });
+
+/** Whether the device ends a session by `limit`, one it was given in its answer to `POST /session`. */
+const isLimit = (limit) => typeof limit === 'number' && limit > 0;
+
+/** Whether `session` has ended by the limits it was given, at `at`. */
+const hasEnded = ({
+  limits, openedAt, lastUsedAt, requestCount,
+}, at) => (
+  (isLimit(limits.expiresIn) && at - openedAt >= limits.expiresIn * 1000)
+  || (isLimit(limits.idleTimeout) && at - lastUsedAt >= limits.idleTimeout * 1000)
+  || (isLimit(limits.maxRequests) && requestCount >= limits.maxRequests)
+);
+
 /**
  * Whether Zendo takes `text` as an app's name or version: 1 to 50 characters, none it would clean
  * away, and no whitespace but single spaces between characters.
@@ -103,7 +118,17 @@ export const startFakeDevice = async ({ code = DEVICE_CODE } = {}) => {
     suites: [CipherSuite.P256Sha256Aes256Gcm],
     /** The apps paired: client id to `{ pairingKey, suite, app }`. */
     apps: new Map(),
-    /** The sessions open: session id to `{ clientId, keys, nonces }`. */
+    /**
+     * The limits each new session is given in the answer to `POST /session`, and ended by: fields
+     * left out are neither given nor checked.
+     */
+    sessionLimits: SESSION_LIMITS,
+    /** The device's clock, which the session limits are checked against. */
+    now: Date.now,
+    /**
+     * The sessions open: session id to `{ clientId, keys, nonces, limits }`, and `openedAt`,
+     * `lastUsedAt` and `requestCount`.
+     */
     sessions: new Map(),
     /** The JSON-RPC messages the bridge sent, decrypted. */
     messages: [],
@@ -160,12 +185,17 @@ export const startFakeDevice = async ({ code = DEVICE_CODE } = {}) => {
       return;
     }
     device.pairRequests.push(body);
+    const pairingId = createRandomId(secureRandomBytes);
     device.pairing = {
-      id: createRandomId(secureRandomBytes),
+      id: pairingId,
       app: body.app,
       suite,
       verifier: createPairingVerifier({
-        code: device.code, offeredSuites: body.suites, suite, randomBytes: secureRandomBytes,
+        code: device.code,
+        identity: { pairingId, appName: body.app?.name, appVersion: body.app?.version },
+        offeredSuites: body.suites,
+        suite,
+        randomBytes: secureRandomBytes,
       }),
       tries: 0,
       isShown: false,
@@ -255,16 +285,21 @@ export const startFakeDevice = async ({ code = DEVICE_CODE } = {}) => {
       return;
     }
     const sessionId = createRandomId(secureRandomBytes);
-    device.sessions.set(sessionId, { clientId: body.clientId, keys: accepted.keys, nonces: new Set() });
+    const limits = { ...device.sessionLimits };
+    const openedAt = device.now();
+    device.sessions.set(sessionId, {
+      clientId: body.clientId, keys: accepted.keys, nonces: new Set(), limits, openedAt, lastUsedAt: openedAt, requestCount: 0,
+    });
     answerJson(res, 200, {
-      sessionId, suite: accepted.suite, share: accepted.share, confirm: accepted.confirm,
+      sessionId, suite: accepted.suite, share: accepted.share, confirm: accepted.confirm, ...limits,
     });
   };
 
   const handleMcp = async (req, res, body) => {
     const sessionId = req.headers['x-zendo-session'];
     const session = device.sessions.get(sessionId);
-    if (!session) {
+    if (session && hasEnded(session, device.now())) device.sessions.delete(sessionId);
+    if (!device.sessions.has(sessionId)) {
       answerJson(res, 401, { error: 'unknown session' });
       return;
     }
@@ -274,6 +309,8 @@ export const startFakeDevice = async ({ code = DEVICE_CODE } = {}) => {
       return;
     }
     session.nonces.add(body.nonce);
+    session.requestCount += 1;
+    session.lastUsedAt = device.now();
     const message = JSON.parse(plaintext);
     device.messages.push(message);
     const answers = await answerMcpMessage(message);

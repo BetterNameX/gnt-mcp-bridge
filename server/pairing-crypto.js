@@ -20,7 +20,8 @@ import {
  * works one pairing and one session through. Pure, with the randomness passed in as `randomBytes`.
  *
  * It's suite 1 (`CipherSuite` in `suites.js`). Both transcripts take the suites the bridge offered,
- * in its order, and the one Zendo chose, as `offeredSuites` and `suite`.
+ * in its order, and the one Zendo chose, as `offeredSuites` and `suite`. The pairing transcript also
+ * takes the pairing request, as the prover's identity: its id, and the app's name and version.
  */
 
 const { Point } = p256;
@@ -92,8 +93,25 @@ const PAIRING_KEY_INFO = encodeUtf8('zendo-mcp-pairing-key-v1');
 /** The bytes HKDF gives for w0 and w1 each: 8 more than a scalar. */
 const W_BYTES = 40;
 
-/** SPAKE2+'s prover and verifier identities: both empty. */
+/** SPAKE2+'s verifier identity: empty. */
 const NO_IDENTITY = new Uint8Array(0);
+
+/** A part of the prover's identity: its UTF-8 length as 4 bytes big-endian, then its UTF-8 bytes. */
+const toIdentityPart = (text) => {
+  const bytes = encodeUtf8(text);
+  return concatBytes(numberToBytesBE(bytes.length, 4), bytes);
+};
+
+/**
+ * Writes SPAKE2+'s prover identity from the pairing request (`identity`): `pairingId`, the id Zendo
+ * gave it, then `appName` and `appVersion`, exactly as sent on `POST /pair`, an absent version as an
+ * empty one.
+ */
+export const writeProverIdentity = ({ pairingId, appName, appVersion }) => concatBytes(
+  toIdentityPart(pairingId),
+  toIdentityPart(appName),
+  toIdentityPart(appVersion ?? ''),
+);
 
 /**
  * Derives SPAKE2+'s w0 and w1 from a code. Throws when `code` isn't a valid code: normalise and check
@@ -114,17 +132,18 @@ export const deriveW0AndW1 = (code) => {
 const toTranscriptField = (bytes) => concatBytes(numberToBytesBE(bytes.length, 8), bytes);
 
 /**
- * Builds SPAKE2+'s transcript from the two shares, Z, V and w0, all as bytes but w0, then the suites
- * offered and the one chosen, and derives the exchange's keys from it: `transcript` (TT, before it's
+ * Builds SPAKE2+'s transcript from the prover's identity (`writeProverIdentity`), the two shares, Z,
+ * V and w0, all as bytes but w0, then the suites offered and the one chosen, and derives the
+ * exchange's keys from it: `transcript` (TT, before it's
  * hashed), `sharedKey` (Ke), `proverConfirmationKey` (KcA) and `verifierConfirmationKey` (KcB). That
  * isn't RFC 9383's transcript or key schedule, so a library that follows the RFC gets other keys.
  */
 export const deriveSpake2PlusKeys = ({
-  pA, pB, Z, V, w0, offeredSuites, suite,
+  proverIdentity, pA, pB, Z, V, w0, offeredSuites, suite,
 }) => {
   const transcript = concatBytes(
     toTranscriptField(PAIRING_CONTEXT),
-    toTranscriptField(NO_IDENTITY),
+    toTranscriptField(proverIdentity),
     toTranscriptField(NO_IDENTITY),
     toTranscriptField(pA),
     toTranscriptField(pB),
@@ -156,17 +175,18 @@ export const derivePairingKey = (sharedKey) => hkdf(sha256, sharedKey, new Uint8
 
 /**
  * Starts one try at pairing on the bridge, SPAKE2+'s prover, with a code already normalised and
- * checked, and the request's suites: `offeredSuites`, those offered on `POST /pair`, and `suite`, the
- * one Zendo chose. Each try needs a new one. Gives `share`, pA in hex, for `POST /pair/<pairingId>/share`,
+ * checked, the request (`identity`, see `writeProverIdentity`), and its suites: `offeredSuites`, those
+ * offered on `POST /pair`, and `suite`, the one Zendo chose. Each try needs a new one. Gives `share`, pA in hex, for `POST /pair/<pairingId>/share`,
  * and `finish`, which takes the phone's answer (`{ share, confirm }`, pB and confirmV in hex) and
  * gives `{ confirm, pairingKey }`, confirmP in hex and the pairing key, or `undefined` when confirmV
  * doesn't check, as when the code was wrong, or the answer isn't a valid share and confirmation.
  * Keep the pairing key only once the phone has accepted confirmP.
  */
 export const createPairingProver = ({
-  code, offeredSuites, suite, randomBytes,
+  code, identity, offeredSuites, suite, randomBytes,
 }) => {
   const { w0, w1 } = deriveW0AndW1(code);
+  const proverIdentity = writeProverIdentity(identity);
   const x = drawScalar(randomBytes);
   const pA = writePoint(G.multiply(x).add(M.multiply(w0)));
 
@@ -180,6 +200,7 @@ export const createPairingProver = ({
 
     const pB = writePoint(verifierShare);
     const keys = deriveSpake2PlusKeys({
+      proverIdentity,
       pA,
       pB,
       Z: writePoint(unblinded.multiply(x)),
@@ -202,7 +223,7 @@ export const createPairingProver = ({
 
 /**
  * Starts the phone's side of a pairing request, SPAKE2+'s verifier, with the code it shows, the
- * suites offered and the one chosen. One serves all its tries:
+ * request (`identity`), the suites offered and the one chosen. One serves all its tries:
  * - `answerShare(share)` answers a share from the bridge with `{ share, confirm }`, pB and confirmV,
  *   from a fresh y. Each call is a new exchange, and the one a confirmation is checked against.
  *   `undefined` when the share isn't a valid point.
@@ -210,9 +231,10 @@ export const createPairingProver = ({
  *   key when it checks. Each exchange is checked once.
  */
 export const createPairingVerifier = ({
-  code, offeredSuites, suite, randomBytes,
+  code, identity, offeredSuites, suite, randomBytes,
 }) => {
   const { w0, w1 } = deriveW0AndW1(code);
+  const proverIdentity = writeProverIdentity(identity);
   const L = G.multiply(w1);
   const w0M = M.multiply(w0);
   const w0N = N.multiply(w0);
@@ -230,6 +252,7 @@ export const createPairingVerifier = ({
     const pA = writePoint(proverShare);
     const pB = writePoint(G.multiply(y).add(w0N));
     const keys = deriveSpake2PlusKeys({
+      proverIdentity,
       pA,
       pB,
       Z: writePoint(unblinded.multiply(y)),

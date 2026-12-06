@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { describeNotConnected, describeStartFailure } from '../server/messages.js';
+import { describeNotConnected, describeStartFailure, describeUnnamedApp } from '../server/messages.js';
 import { PairingEnd } from '../server/pairing.js';
 import { ConnectionState } from '../server/zendo-connection.js';
 
@@ -53,6 +53,16 @@ describe('describeStartFailure', () => {
 
     assert.match(failed, /^Zendo at 192\.168\.1\.20:9364 answered with an error: internal error \(HTTP 500\)\./);
     assert.match(offline, /^Can't reach Zendo at 192\.168\.1\.20:9364\..*Claude tries again by itself/);
+  });
+});
+
+describe('describeUnnamedApp', () => {
+  it('says to name the app with ZENDO_APP_NAME in its MCP config, with an example', () => {
+    assert.equal(
+      describeUnnamedApp(),
+      'This AI app doesn\'t give its name, so it can\'t pair with Zendo. Set ZENDO_APP_NAME in its MCP config to give '
+        + 'it one, such as "env": { "ZENDO_APP_NAME": "My AI app" }. Then connect to Zendo again from your AI app.',
+    );
   });
 });
 

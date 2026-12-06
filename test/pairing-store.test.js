@@ -60,16 +60,6 @@ describe('createPairingStore', () => {
     assert.equal(store.readPairing(), undefined);
   });
 
-  it('removes what the bridge kept before it paired', () => {
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'sign-in.json'), '{"tokens":{}}');
-    fs.writeFileSync(path.join(dir, 'sign-in.lock'), '{}');
-
-    createPairingStore(dir);
-
-    assert.deepEqual(fs.readdirSync(dir), []);
-  });
-
   it('lets one copy pair at a time', () => {
     const store = createPairingStore(dir);
 

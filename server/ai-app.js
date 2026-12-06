@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 /*
  * Which AI app this copy of the bridge serves. Each app is paired with Zendo on its own, so Zendo
  * lists it by its own name, and removing one leaves the others paired.
@@ -5,9 +7,6 @@
 
 /** The name Zendo shows for the Claude Desktop extension, which Claude Desktop doesn't give. */
 export const CLAUDE_DESKTOP_NAME = 'Claude Desktop';
-
-/** The name Zendo shows for an app that gives none. */
-const UNNAMED_APP = 'AI App';
 
 /** The longest name or version Zendo keeps, in UTF-16 code units. */
 const MAX_TEXT_LENGTH = 50;
@@ -34,12 +33,13 @@ const cleanText = (text) => {
 };
 
 /**
- * Reads the name Zendo shows for the AI app, from what it gives as it connects (MCP's `clientInfo`),
- * or "Claude Desktop" for the extension.
+ * Reads the name Zendo shows for the AI app: "Claude Desktop" for the extension; otherwise the name
+ * set in the app's MCP config (`configuredName`, from `ZENDO_APP_NAME`), or the one it gives as it
+ * connects (MCP's `clientInfo`). `undefined` when the app has none.
  */
-export const readAppName = ({ isClaudeDesktopExtension, clientInfo }) => {
+export const readAppName = ({ isClaudeDesktopExtension, configuredName, clientInfo }) => {
   if (isClaudeDesktopExtension) return CLAUDE_DESKTOP_NAME;
-  return cleanText(clientInfo?.title) || cleanText(clientInfo?.name) || UNNAMED_APP;
+  return cleanText(configuredName) || cleanText(clientInfo?.title) || cleanText(clientInfo?.name) || undefined;
 };
 
 /**
@@ -51,8 +51,18 @@ export const readAppVersion = ({ isClaudeDesktopExtension, clientInfo }) => {
   return cleanText(clientInfo?.version) || undefined;
 };
 
-/** Turns the app's name into the name of its folder, such as `claude-desktop` or `claude-code`. */
+/** The number of hex characters of the name's SHA-256 a folder name ends with. */
+const FOLDER_HASH_LENGTH = 16;
+
+/**
+ * Turns the app's name, exactly as the bridge sends it to Zendo, into the name of its folder: the name
+ * in lower case, each run of anything but letters and digits a hyphen, none at the ends, or `app` when
+ * nothing is left; then a hyphen and the first `FOLDER_HASH_LENGTH` hex characters of the SHA-256 of
+ * the name's UTF-8, such as `claude-desktop-6a7fb1177a81f4cf`. So names that differ only in case or
+ * punctuation get folders of their own.
+ */
 export const toFolderName = (appName) => {
-  const folder = appName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  return folder || 'ai-app';
+  const slug = appName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'app';
+  const hash = createHash('sha256').update(appName, 'utf8').digest('hex').slice(0, FOLDER_HASH_LENGTH);
+  return `${slug}-${hash}`;
 };

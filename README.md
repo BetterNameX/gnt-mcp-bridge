@@ -69,6 +69,15 @@ Once paired, the app can connect whenever the MCP server is on, at any property 
 opens. Zendo lists each app under the name it gives, in **Settings > MCP Server**, where you can revoke
 it. An app you revoke asks to pair again the next time it connects.
 
+To name an app that doesn't give its own name, or to keep two copies of the same app apart, set
+`ZENDO_APP_NAME` in its MCP config:
+
+```json
+"env": { "ZENDO_APP_NAME": "Claude Code (work)" }
+```
+
+Each name pairs on its own. The bridge doesn't connect for an app with no name.
+
 If you don't type the code in time, the app stops connecting, but Zendo keeps asking for 5 minutes:
 reconnect the app (in Claude Desktop, turn the Zendo extension off and on), and the page opens again
 for the same pairing. If you stop pairing an app on your phone or tablet, the page doesn't open for it again for
@@ -82,6 +91,7 @@ for a while: your AI app says when to try again.
 - If another AI app is pairing, finish pairing it, or tap **Deny** or **Cancel** on your phone or tablet,
   then connect again.
 - If your AI app says Zendo isn't taking new pairings, connect again once the time it gives is up.
+- If your AI app says it doesn't give its name, set `ZENDO_APP_NAME` in its MCP config.
 - If your AI app says Zendo and the bridge have no encryption in common, update Zendo on your phone or
   tablet, and the bridge: in Claude Desktop, the Zendo extension.
 - If Zendo shows a different address, update it in your AI app: for Claude Desktop, in the extension's
@@ -100,8 +110,9 @@ Claude Desktop gives chats the tools an extension lists as it starts, and doesn'
 changes later. So the bridge starts only once Zendo is connected, keeping the AI app waiting while you
 type the code the first time. When Zendo can't be reached, it stops (`server/session-start.js`). When
 Zendo goes during a session, Zendo's tools say what to do, and connect again the next time they're
-called. When Zendo's session ends as a tool is called, the bridge opens a new one for the next call, and
-the AI app is told the call may not have run, to check before trying it again.
+called. Zendo says when each session ends, and the bridge opens a new one before it does. If a session
+ends as a tool is called all the same, the bridge opens a new one for the next call, and the AI app is
+told the call may not have run, to check before trying it again.
 
 Pairing (`server/pairing.js`) is a SPAKE2+ exchange over the code, which gives the bridge and Zendo the
 same pairing key without the code being sent. The page that asks for the code is served by the bridge
@@ -112,10 +123,11 @@ key, and every MCP message and answer is then encrypted with AES-256-GCM. The cr
 suites it has (`server/suites.js`), and both run the one Zendo answers with: a session runs under the
 suite the app paired with.
 
-Each app's pairing is kept in its own folder in `~/.zendo`, such as
-`~/.zendo/claude-desktop/pairing.json`, readable only by you. An app Zendo no longer knows keeps its
-pairing there until it pairs again. An AI app can run several copies of the bridge at once, such as one
-for each session: the copies share the pairing, and one pairs at a time while the others wait for it.
+Each app's pairing is kept in its own folder in `~/.zendo`, named after the app's exact name, such as
+`~/.zendo/claude-desktop-6a7fb1177a81f4cf/pairing.json`, readable only by you. An app Zendo no longer
+knows keeps its pairing there until it pairs again. An AI app can run several copies of the bridge at
+once, such as one for each session: the copies share the pairing, and one pairs at a time while the
+others wait for it.
 
 The bridge reports Zendo's errors in its own words, and reads answers of up to 4 MiB.
 

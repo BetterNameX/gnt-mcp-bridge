@@ -307,7 +307,7 @@ describe('createPairing', () => {
     const testPairing = createTestPairing();
     testPairing.store.update({
       pairingRequest: {
-        pairingId: 'AAAAAAAAAAAAAAAAAAAAAA', suites: [1], suite: 1, expiresAt: Date.now() + MINUTE, triesUsed: 1,
+        pairingId: 'AAAAAAAAAAAAAAAAAAAAAA', app: APP, suites: [1], suite: 1, expiresAt: Date.now() + MINUTE, triesUsed: 1,
       },
     });
 
@@ -393,13 +393,29 @@ describe('createPairing', () => {
     const testPairing = createTestPairing();
     testPairing.store.update({
       pairingRequest: {
-        pairingId: 'AAAAAAAAAAAAAAAAAAAAAA', suites: [2], suite: 2, expiresAt: Date.now() + MINUTE, triesUsed: 0,
+        pairingId: 'AAAAAAAAAAAAAAAAAAAAAA', app: APP, suites: [2], suite: 2, expiresAt: Date.now() + MINUTE, triesUsed: 0,
       },
     });
 
     const { result, url } = await startPairing(testPairing);
 
     assert.deepEqual(device.paths.slice(0, 1), ['/pair']);
+    await typeCode(url, DEVICE_CODE);
+    assert.ok(await result);
+  });
+
+  it('asks Zendo for a new request in place of one kept without the app it was sent for', async () => {
+    const testPairing = createTestPairing();
+    testPairing.store.update({
+      pairingRequest: {
+        pairingId: 'AAAAAAAAAAAAAAAAAAAAAA', suites: [1], suite: 1, expiresAt: Date.now() + MINUTE, triesUsed: 0,
+      },
+    });
+
+    const { result, url } = await startPairing(testPairing);
+
+    assert.deepEqual(device.paths.slice(0, 1), ['/pair']);
+    assert.deepEqual(testPairing.store.read().pairingRequest.app, APP);
     await typeCode(url, DEVICE_CODE);
     assert.ok(await result);
   });
