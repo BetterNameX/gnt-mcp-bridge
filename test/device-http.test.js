@@ -12,7 +12,7 @@ import {
 const REASONS = [
   'busy', 'bad request', 'too many tries', 'denied', 'expired', 'wrong code', 'not shown', 'slow down',
   'unknown client', 'unknown session', 'forbidden host', 'forbidden origin', 'not found', 'method not allowed',
-  'internal error',
+  'internal error', 'server off',
 ];
 
 describe('toDeviceError', () => {

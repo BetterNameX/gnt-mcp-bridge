@@ -31,6 +31,7 @@ const DEVICE_REASONS = Object.freeze({
   'not found': 'not found',
   'method not allowed': 'method not allowed',
   'internal error': 'internal error',
+  'server off': 'server turned off',
 });
 
 /**
